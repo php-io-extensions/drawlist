@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: c534c798228db119b7a555cf39614cbd9e175941 */
+ * Stub hash: 59d0ed50be5e5eb4ff215223cd1d2edea57ade17 */
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_DrawGroup_attach, 0, 1, IS_VOID, 0)
 	ZEND_ARG_OBJ_TYPE_MASK(0, child, DrawGroup|DrawPicture, 0, NULL)

@@ -2,7 +2,7 @@
 
 <h1>ext-drawlist</h1>
 
-<h3>Paths, recorded pictures, a tree of groups, and what changed in it, kept in C for PHP 8.4+</h3>
+<h3>Paths, recorded pictures, a tree of groups, and what changed in it, kept in C, and pixels muxed between formats, for PHP 8.4+</h3>
 
 [![CI](https://img.shields.io/github/actions/workflow/status/php-io-extensions/drawlist/ci.yml?style=flat-square&label=CI)](https://github.com/php-io-extensions/drawlist/actions/workflows/ci.yml)
 [![Packagist](https://img.shields.io/packagist/v/php-io-extensions/drawlist?style=flat-square)](https://packagist.org/packages/php-io-extensions/drawlist)
@@ -17,6 +17,8 @@
 A program that keeps a scene and paints it again and again has to hold what it drew, and work out which part of the surface differs from last time. In PHP that is an array for every segment, an array for every call, and a walk over the whole tree for every comparison.
 
 <b>ext-drawlist</b> keeps all of it in C. A path is built straight into the store's memory. Paints, stroke styles and matrices are its own small objects. A picture is the calls recorded into it. A group holds pictures and groups under a matrix, a clip and an opacity, and a comparison answers the rects of a tree that differ since it last looked. It draws nothing: a picture plays its calls back onto your object, with the objects it keeps. It has no dependency.
+
+Its second job is muxing: converting pixels from the format they were drawn in to the format a display takes, from 32-bit color down to 1-bit pages or a palette of inks. It works on memory at an address, a rect at a time, in integer arithmetic written down step by step, and pixels never cross into PHP as a string or an array.
 
 ## Basic usage
 
@@ -39,6 +41,34 @@ $root->attach($picture);
 $comparison = new DrawComparison($root);
 $comparison->differences();  // [[20.0, 10.0, 10.0, 10.0]]: x, y, width, height
 $comparison->differences();  // []
+```
+
+### Muxing
+
+```php
+$from = new MuxFormat(MUX_LAYOUT_RGBA8888, channelOrder: MUX_CHANNELS_BGRA, alpha: MUX_ALPHA_PREMULTIPLIED);
+$to = new MuxFormat(MUX_LAYOUT_RGB565);
+$frame = new MuxImage($to, 320, 480);
+
+// $address and $stride: 320 by 480 premultiplied BGRA pixels, wherever they were drawn
+mux_rects($from, $address, $stride, $to, $frame->address(), $frame->stride(), 320, 480, [[10, 20, 30, 40]], MUX_DITHER_ORDERED);
+// [[10, 20, 30, 40]]: the rects written
+
+mux_pixel($to, $frame->address(), $frame->stride(), 320, 480, 10, 20);  // 0xRRGGBBAA
+```
+
+A rect grows to what the target can address. Under 1-bit pages it takes whole pages:
+
+```php
+$pages = new MuxFormat(MUX_LAYOUT_MONO_PAGES, MUX_BIT_ORDER_LSB);
+mux_rects($from, $address, $stride, $pages, $oled->address(), $oled->stride(), 128, 64, [[3, 9, 2, 2]], MUX_DITHER_NONE);
+// [[3, 8, 2, 8]]
+```
+
+An ink panel's palette is a list of `[0xRRGGBB, inverted, code]`. Each color goes to its nearest ink in Oklab:
+
+```php
+$inks = new MuxFormat(MUX_LAYOUT_INDEX2, palette: [[0x000000, false, 0], [0xFFFFFF, false, 1], [0xFFFF00, false, 2], [0xFF0000, false, 3]]);
 ```
 
 ### Examples
@@ -161,9 +191,21 @@ Caps, joins, spreads, gradient kinds and fill rules are the `DRAW_*` constants. 
 | `setOpacity(opacity)`, `opacity()` | How opaque everything under it is |
 | `new DrawComparison(root)`, `differences()` | The rects of the tree that differ since this comparison's last call |
 
+### MuxFormat, MuxImage and the mux calls
+
+| Call | What it does |
+|---|---|
+| `new MuxFormat(layout, bitOrder, byteOrder, channelOrder, scan, alpha, palette)` | How pixels are stored, from the `MUX_*` constants; a palette of at most 16 inks |
+| `new MuxImage(format, width, height)` | Zeroed memory for an image, freed with it; `address()`, `stride()`, `size()` |
+| `mux_rects(from, fromAddress, fromStride, to, toAddress, toStride, width, height, rects, dither)` | Convert the pixels inside each rect; answers the rects written |
+| `mux_pixel(format, address, stride, width, height, x, y)` | One pixel as `0xRRGGBBAA`, straight |
+| `mux_fill(format, address, stride, width, height, rect, rgba)` | One color into a rect |
+
+Eleven layouts: 1-bit rows and pages, 2-, 4- and 8-bit index, 12, 16, 18, 24 and 32-bit color, and planes. `MUX_DITHER_NONE` takes each pixel to its nearest level or ink, `MUX_DITHER_ORDERED` dithers by a fixed blue-noise tile, so a rect gives the same bytes alone as in a whole frame, and `MUX_DITHER_DIFFUSED` is Floyd-Steinberg over the whole frame. Two formats of the same bytes are copied rect by rect under every dither, and no rects do no work.
+
 ### What is refused
 
-A segment before any `moveTo()`, a number that is not finite or is outside what its argument takes, a gradient that is not laid out as one, a picture from a recording whose `save()` and `restore()` do not pair, and a child that is already held or would sit under itself throw `DrawListException`, an `InvalidArgumentException`. Its code says why, `$what` names the argument and `$value` is the number, or an entry's place in its list.
+A segment before any `moveTo()`, a number that is not finite or is outside what its argument takes, a gradient that is not laid out as one, a picture from a recording whose `save()` and `restore()` do not pair, and a child that is already held or would sit under itself throw `DrawListException`, an `InvalidArgumentException`. So do a format part a layout does not read, a palette a format cannot keep, an address of 0, a stride under a row, and a rect outside its image. Its code says why, `$what` names the argument and `$value` is the number, or an entry's place in its list.
 
 A call the store cannot act on (a method on a spent recording, a segment added to a recorded path, `replay()` onto an object without a method for a call) is an `Error`.
 

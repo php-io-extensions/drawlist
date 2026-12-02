@@ -171,3 +171,271 @@ const DRAW_GRADIENT_LINEAR = UNKNOWN;
  * @cvalue DL_GRADIENT_RADIAL
  */
 const DRAW_GRADIENT_RADIAL = UNKNOWN;
+
+/**
+ * 1 bit a pixel, 1 lit (white), rows padded to a byte.
+ *
+ * @var int
+ * @cvalue PX_LAYOUT_MONO_ROWS
+ */
+const MUX_LAYOUT_MONO_ROWS = UNKNOWN;
+
+/**
+ * 1 bit a pixel, one byte a column for each page of 8 rows.
+ *
+ * @var int
+ * @cvalue PX_LAYOUT_MONO_PAGES
+ */
+const MUX_LAYOUT_MONO_PAGES = UNKNOWN;
+
+/**
+ * 2 bits a pixel: a gray level, or an ink's code with a palette. Rows padded to a byte.
+ *
+ * @var int
+ * @cvalue PX_LAYOUT_INDEX2
+ */
+const MUX_LAYOUT_INDEX2 = UNKNOWN;
+
+/**
+ * 4 bits a pixel: a gray level, or an ink's code with a palette. Rows padded to a byte.
+ *
+ * @var int
+ * @cvalue PX_LAYOUT_INDEX4
+ */
+const MUX_LAYOUT_INDEX4 = UNKNOWN;
+
+/**
+ * 8 bits a pixel: a gray level, or an ink's code with a palette.
+ *
+ * @var int
+ * @cvalue PX_LAYOUT_INDEX8
+ */
+const MUX_LAYOUT_INDEX8 = UNKNOWN;
+
+/**
+ * 12-bit color, two pixels in three bytes.
+ *
+ * @var int
+ * @cvalue PX_LAYOUT_RGB444
+ */
+const MUX_LAYOUT_RGB444 = UNKNOWN;
+
+/**
+ * 16-bit color: 5 bits red, 6 green, 5 blue.
+ *
+ * @var int
+ * @cvalue PX_LAYOUT_RGB565
+ */
+const MUX_LAYOUT_RGB565 = UNKNOWN;
+
+/**
+ * 18-bit color: three bytes, six bits at the top of each.
+ *
+ * @var int
+ * @cvalue PX_LAYOUT_RGB666
+ */
+const MUX_LAYOUT_RGB666 = UNKNOWN;
+
+/**
+ * 24-bit color, three bytes.
+ *
+ * @var int
+ * @cvalue PX_LAYOUT_RGB888
+ */
+const MUX_LAYOUT_RGB888 = UNKNOWN;
+
+/**
+ * 32-bit color with alpha, four bytes.
+ *
+ * @var int
+ * @cvalue PX_LAYOUT_RGBA8888
+ */
+const MUX_LAYOUT_RGBA8888 = UNKNOWN;
+
+/**
+ * One 1-bit plane an ink of the palette, each packed as 1-bit rows; a pixel with no plane set is paper, white.
+ *
+ * @var int
+ * @cvalue PX_LAYOUT_PLANAR
+ */
+const MUX_LAYOUT_PLANAR = UNKNOWN;
+
+/**
+ * The first pixel of a byte in its highest bits: the leftmost, or the top row of a page.
+ *
+ * @var int
+ * @cvalue PX_BIT_ORDER_MSB
+ */
+const MUX_BIT_ORDER_MSB = UNKNOWN;
+
+/**
+ * The first pixel of a byte in its lowest bits. Only for layouts that pack pixels into part of a byte.
+ *
+ * @var int
+ * @cvalue PX_BIT_ORDER_LSB
+ */
+const MUX_BIT_ORDER_LSB = UNKNOWN;
+
+/**
+ * The high byte of a 16-bit pixel first.
+ *
+ * @var int
+ * @cvalue PX_BYTE_ORDER_MSB
+ */
+const MUX_BYTE_ORDER_MSB = UNKNOWN;
+
+/**
+ * The low byte of a 16-bit pixel first. Only for MUX_LAYOUT_RGB565.
+ *
+ * @var int
+ * @cvalue PX_BYTE_ORDER_LSB
+ */
+const MUX_BYTE_ORDER_LSB = UNKNOWN;
+
+/**
+ * Red first. The order of every layout with no channels.
+ *
+ * @var int
+ * @cvalue PX_CHANNELS_RGB
+ */
+const MUX_CHANNELS_RGB = UNKNOWN;
+
+/**
+ * Blue first, in a 12 to 24-bit layout.
+ *
+ * @var int
+ * @cvalue PX_CHANNELS_BGR
+ */
+const MUX_CHANNELS_BGR = UNKNOWN;
+
+/**
+ * Bytes red, green, blue, alpha, in a 32-bit layout.
+ *
+ * @var int
+ * @cvalue PX_CHANNELS_RGBA
+ */
+const MUX_CHANNELS_RGBA = UNKNOWN;
+
+/**
+ * Bytes blue, green, red, alpha, in a 32-bit layout.
+ *
+ * @var int
+ * @cvalue PX_CHANNELS_BGRA
+ */
+const MUX_CHANNELS_BGRA = UNKNOWN;
+
+/**
+ * Bytes alpha, red, green, blue, in a 32-bit layout.
+ *
+ * @var int
+ * @cvalue PX_CHANNELS_ARGB
+ */
+const MUX_CHANNELS_ARGB = UNKNOWN;
+
+/**
+ * Bytes alpha, blue, green, red, in a 32-bit layout.
+ *
+ * @var int
+ * @cvalue PX_CHANNELS_ABGR
+ */
+const MUX_CHANNELS_ABGR = UNKNOWN;
+
+/**
+ * The top row is stored first.
+ *
+ * @var int
+ * @cvalue PX_SCAN_TOP_DOWN
+ */
+const MUX_SCAN_TOP_DOWN = UNKNOWN;
+
+/**
+ * The bottom row is stored first.
+ *
+ * @var int
+ * @cvalue PX_SCAN_BOTTOM_UP
+ */
+const MUX_SCAN_BOTTOM_UP = UNKNOWN;
+
+/**
+ * No alpha: every layout but MUX_LAYOUT_RGBA8888.
+ *
+ * @var int
+ * @cvalue PX_ALPHA_NONE
+ */
+const MUX_ALPHA_NONE = UNKNOWN;
+
+/**
+ * A 32-bit pixel's color is not multiplied by its alpha.
+ *
+ * @var int
+ * @cvalue PX_ALPHA_STRAIGHT
+ */
+const MUX_ALPHA_STRAIGHT = UNKNOWN;
+
+/**
+ * A 32-bit pixel's color is multiplied by its alpha.
+ *
+ * @var int
+ * @cvalue PX_ALPHA_PREMULTIPLIED
+ */
+const MUX_ALPHA_PREMULTIPLIED = UNKNOWN;
+
+/**
+ * Each pixel to its nearest level or ink.
+ *
+ * @var int
+ * @cvalue PX_DITHER_NONE
+ */
+const MUX_DITHER_NONE = UNKNOWN;
+
+/**
+ * Each pixel by a threshold from a fixed blue-noise tile at its place on the image: a rect muxed alone gives the bytes it has in a whole image.
+ *
+ * @var int
+ * @cvalue PX_DITHER_ORDERED
+ */
+const MUX_DITHER_ORDERED = UNKNOWN;
+
+/**
+ * Floyd-Steinberg: with at least one rect, the whole image is muxed and answered once, whatever the rects' extent.
+ * Two formats of the same bytes are copied rect by rect instead, as under every dither.
+ *
+ * @var int
+ * @cvalue PX_DITHER_DIFFUSED
+ */
+const MUX_DITHER_DIFFUSED = UNKNOWN;
+
+/**
+ * Converts the pixels of the image at $fromAddress inside each rect into the image at $toAddress, in $to's
+ * format. Both images are $width by $height. Each rect is grown first to what $to can address; the grown rects
+ * are answered, one for each given, in order. When $from and $to hold the same bytes, each grown rect is copied
+ * word for word under every dither, with nothing reduced and no alpha laid. Otherwise, with MUX_DITHER_DIFFUSED
+ * and at least one rect, the whole image is muxed and answered once, whatever the rects' extent. No rects do no
+ * work and answer []. The addresses are the caller's memory, checked only for 0.
+ *
+ * @param array $rects A list of [x, y, width, height], each inside the image and not empty.
+ * @return list<array{int, int, int, int}> x, y, width, height
+ *
+ * @throws DrawListException When an address is 0, a size, a stride, a rect or the dither is refused.
+ * @throws Error When a format was never constructed.
+ */
+function mux_rects(MuxFormat $from, int $fromAddress, int $fromStride, MuxFormat $to, int $toAddress, int $toStride, int $width, int $height, array $rects, int $dither): array {}
+
+/**
+ * The pixel at (x, y) of the image at $address as 0xRRGGBBAA, straight.
+ *
+ * @throws DrawListException When the address is 0, or the size, the stride or the point is refused.
+ * @throws Error When the format was never constructed.
+ */
+function mux_pixel(MuxFormat $format, int $address, int $stride, int $width, int $height, int $x, int $y): int {}
+
+/**
+ * One straight 0xRRGGBBAA color into every pixel of a rect of the image at $address: as it is into a 32-bit
+ * format, put over the background and reduced to the nearest level or ink into any other.
+ *
+ * @param array $rect [x, y, width, height], inside the image and not empty.
+ *
+ * @throws DrawListException When the address is 0, or the size, the stride, the rect or the color is refused.
+ * @throws Error When the format was never constructed.
+ */
+function mux_fill(MuxFormat $format, int $address, int $stride, int $width, int $height, array $rect, int $rgba): void {}

@@ -1,6 +1,7 @@
 /*
  * drawlist: a draw list store in C. Paths and their paints, recorded pictures, a
- * tree of groups, and which rects of a tree changed since it was last compared.
+ * tree of groups, and which rects of a tree changed since it was last compared;
+ * and pixels muxed from one format to another.
  */
 
 #include "runtime.h"
@@ -150,6 +151,8 @@ PHP_MINIT_FUNCTION(drawlist)
 	phpdl_register_DrawPicture();
 	phpdl_register_DrawGroup();
 	phpdl_register_DrawComparison();
+	phpdl_register_MuxFormat();
+	phpdl_register_MuxImage();
 
 	return SUCCESS;
 }
@@ -184,7 +187,7 @@ zend_module_entry drawlist_module_entry = {
 	NULL,
 	drawlist_deps,
 	"drawlist",
-	NULL,
+	ext_functions,
 	PHP_MINIT(drawlist),
 	NULL,
 	PHP_RINIT(drawlist),

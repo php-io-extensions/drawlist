@@ -131,3 +131,100 @@ function refusal(Closure $call): ?array
 
     return null;
 }
+
+/** An image of a format and a size, with the memory that holds it. */
+class Canvas
+{
+    public readonly MuxImage $image;
+
+    public function __construct(public readonly MuxFormat $format, public readonly int $width, public readonly int $height)
+    {
+        $this->image = new MuxImage($format, $width, $height);
+    }
+
+    /** @param array{int, int, int, int} $rect */
+    public function fill(array $rect, int $rgba): self
+    {
+        mux_fill($this->format, $this->image->address(), $this->image->stride(), $this->width, $this->height, $rect, $rgba);
+
+        return $this;
+    }
+
+    public function pixel(int $x, int $y): int
+    {
+        return mux_pixel($this->format, $this->image->address(), $this->image->stride(), $this->width, $this->height, $x, $y);
+    }
+
+    /** A pixel of this memory read in another format of the same layout. */
+    public function pixelAs(MuxFormat $format, int $x, int $y): int
+    {
+        return mux_pixel($format, $this->image->address(), $this->image->stride(), $this->width, $this->height, $x, $y);
+    }
+
+    /**
+     * @param list<array{int, int, int, int}> $rects
+     * @return list<array{int, int, int, int}>
+     */
+    public function muxInto(self $target, array $rects, int $dither = MUX_DITHER_NONE): array
+    {
+        return mux_rects($this->format, $this->image->address(), $this->image->stride(), $target->format, $target->image->address(),
+            $target->image->stride(), $this->width, $this->height, $rects, $dither);
+    }
+}
+
+/** 32-bit straight RGBA, the format a test fills its sources in. */
+function rgba(): MuxFormat
+{
+    return new MuxFormat(MUX_LAYOUT_RGBA8888, channelOrder: MUX_CHANNELS_RGBA, alpha: MUX_ALPHA_STRAIGHT);
+}
+
+/** 32-bit premultiplied, blue first or red first: the sources the loops of their own read. */
+function premultiplied(int $channels = MUX_CHANNELS_BGRA): MuxFormat
+{
+    return new MuxFormat(MUX_LAYOUT_RGBA8888, channelOrder: $channels, alpha: MUX_ALPHA_PREMULTIPLIED);
+}
+
+/** A $width by $height source holding one color. */
+function flat(int $color, int $width = 1, int $height = 1, ?MuxFormat $format = null): Canvas
+{
+    return (new Canvas($format ?? rgba(), $width, $height))->fill([0, 0, $width, $height], $color);
+}
+
+/** One source pixel muxed into a 1 by 1 image of $to, read back. */
+function muxed(int $color, MuxFormat $to, int $dither = MUX_DITHER_NONE, ?MuxFormat $from = null): int
+{
+    $target = new Canvas($to, 1, 1);
+    flat($color, 1, 1, $from)->muxInto($target, [[0, 0, 1, 1]], $dither);
+
+    return $target->pixel(0, 0);
+}
+
+/**
+ * A source of every column in its own color, then every row darker: a picture to dither. With $translucent, the
+ * alpha runs (x * 5 + y * 11) mod 256 over the image, so every alpha from clear to opaque is in it.
+ */
+function gradient(int $width, int $height, ?MuxFormat $format = null, bool $translucent = false): Canvas
+{
+    $canvas = new Canvas($format ?? rgba(), $width, $height);
+    for ($y = 0; $y < $height; $y++) {
+        for ($x = 0; $x < $width; $x++) {
+            $red = intdiv($x * 255, $width - 1);
+            $green = intdiv($y * 255, $height - 1);
+            $blue = (($x + $y) * 7) & 0xFF;
+            $alpha = $translucent ? ($x * 5 + $y * 11) & 0xFF : 0xFF;
+            $canvas->fill([$x, $y, 1, 1], ($red << 24) | ($green << 16) | ($blue << 8) | $alpha);
+        }
+    }
+
+    return $canvas;
+}
+
+/** The numbers of a table in src/pixel_tables.c, the committed data. */
+function committed(string $table): array
+{
+    $source = file_get_contents(__DIR__ . '/../src/pixel_tables.c');
+    preg_match('/' . $table . '\[[^\]]*\] = \{(.*?)\};/s', $source, $match);
+    preg_match_all('/\d+/', $match[1], $numbers);
+
+    return array_map('intval', $numbers[0]);
+}

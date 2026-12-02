@@ -8,6 +8,7 @@ okf_version: "0.2"
 * [Operands](api/operands.md) - DrawMatrix, DrawStrokeStyle, DrawSolidPaint, DrawGradientPaint and the DRAW_* constants.
 * [Picture](api/picture.md) - DrawRecording and DrawPicture: what is recorded, how it is replayed, and how a picture's box is found.
 * [Group](api/group.md) - DrawGroup and DrawComparison: the tree, the revision, the values a group holds, and how two states of a tree are compared.
+* [Muxing](api/muxing.md) - MuxFormat, MuxImage, mux_rects(), mux_pixel(), mux_fill(), the fixed tables, and every step of a conversion.
 * [Refusals](api/refusals.md) - DrawListException, its codes, and what is an Error instead.
 
 # Runbooks

@@ -13,6 +13,7 @@
 #include "zend_exceptions.h"
 #include "php_drawlist.h"
 #include "boxes.h"
+#include "pixels.h"
 
 /* Why something was refused: DrawListException's code. */
 enum {
@@ -174,6 +175,19 @@ typedef struct {
 	zend_object std;
 } phpdl_comparison;
 
+typedef struct {
+	bool constructed;
+	px_format format;      /* its ink table is allocated with it */
+	zend_object std;
+} phpdl_mux_format;
+
+typedef struct {
+	bool constructed;
+	uint8_t *bytes;        /* allocated, zeroed */
+	size_t stride, size;
+	zend_object std;
+} phpdl_mux_image;
+
 static zend_always_inline phpdl_path *phpdl_path_from(zend_object *object)
 {
 	return (phpdl_path *) ((char *) object - XtOffsetOf(phpdl_path, std));
@@ -219,6 +233,16 @@ static zend_always_inline phpdl_comparison *phpdl_comparison_from(zend_object *o
 	return (phpdl_comparison *) ((char *) object - XtOffsetOf(phpdl_comparison, std));
 }
 
+static zend_always_inline phpdl_mux_format *phpdl_mux_format_from(zend_object *object)
+{
+	return (phpdl_mux_format *) ((char *) object - XtOffsetOf(phpdl_mux_format, std));
+}
+
+static zend_always_inline phpdl_mux_image *phpdl_mux_image_from(zend_object *object)
+{
+	return (phpdl_mux_image *) ((char *) object - XtOffsetOf(phpdl_mux_image, std));
+}
+
 extern zend_class_entry *phpdl_ce_DrawListException;
 extern zend_class_entry *phpdl_ce_DrawPath;
 extern zend_class_entry *phpdl_ce_DrawMatrix;
@@ -229,6 +253,8 @@ extern zend_class_entry *phpdl_ce_DrawRecording;
 extern zend_class_entry *phpdl_ce_DrawPicture;
 extern zend_class_entry *phpdl_ce_DrawGroup;
 extern zend_class_entry *phpdl_ce_DrawComparison;
+extern zend_class_entry *phpdl_ce_MuxFormat;
+extern zend_class_entry *phpdl_ce_MuxImage;
 
 void phpdl_register_DrawPath(void);
 void phpdl_register_DrawMatrix(void);
@@ -239,6 +265,11 @@ void phpdl_register_DrawRecording(void);
 void phpdl_register_DrawPicture(void);
 void phpdl_register_DrawGroup(void);
 void phpdl_register_DrawComparison(void);
+void phpdl_register_MuxFormat(void);
+void phpdl_register_MuxImage(void);
+
+/* The format of a MuxFormat, or NULL with the Error thrown when its constructor never ran. */
+const px_format *phpdl_mux_format_of(zend_object *object);
 
 /* Throws a DrawListException with its code, $what, $value and the message. */
 void phpdl_refuse(zend_long code, const char *what, double value, const char *format, ...) ZEND_ATTRIBUTE_FORMAT(printf, 4, 5);

@@ -1,7 +1,7 @@
 {
     "name": "php-io-extensions/drawlist",
     "type": "php-ext",
-    "description": "A draw list store in C: paths and paints built in its own memory, recorded pictures, a tree of groups, and which rects of a tree changed since it was last compared",
+    "description": "A draw list store in C: paths and paints built in its own memory, recorded pictures, a tree of groups, and which rects of a tree changed since it was last compared; and a muxer, converting pixels from one format to another in memory at an address",
     "keywords": [
         "display-list",
         "scene-graph",
