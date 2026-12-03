@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-03
+
+* **Update**: [Path](/api/path.md): `DrawPath::rect()` answers `[min x, min y, max x, max y]` when the path is one closed axis-aligned rectangle (`M`, three or four `L`, an optional `Z`, either winding), else null. Built with `-Wall -Wextra` with no warning from `src/`, installed into Homebrew PHP 8.4 NTS and ZTS; PathTest 52 passed on ZTS, and with the fourth line's return unchecked one fails.
+
 ## 2026-12-01
 
 * **Update**: [Muxing](/api/muxing.md): a memory layout of every format, bit by bit in memory order; a gray index has 2^bits levels (the page said one fewer); a same-format copy under the diffused dither copies the rects grown, as under the others, and what a copy of 18-bit and 32-bit pixels writes; the diffused error is taken from the clamped light, a share outside the image is dropped, and rows alternate by image row; the ordered tile is read at the image row whatever the scan; a format with no alpha reads back with alpha 255; `mux_fill()` writes its rect ungrown; rects are worked in order. The C is unchanged.

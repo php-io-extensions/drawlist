@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 6013581f5279be6d84d7e36203eafa097561e926 */
+ * Stub hash: 8cac8b7accf411107324dc9f20e318d881a94906 */
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_DrawPath_moveTo, 0, 2, IS_STATIC, 0)
 	ZEND_ARG_TYPE_INFO(0, x, IS_DOUBLE, 0)
@@ -33,6 +33,8 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_DrawPath_bounds, 0, 0, IS_ARRAY, 1)
 ZEND_END_ARG_INFO()
 
+#define arginfo_class_DrawPath_rect arginfo_class_DrawPath_bounds
+
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_DrawPath_recorded, 0, 0, _IS_BOOL, 0)
 ZEND_END_ARG_INFO()
 
@@ -55,6 +57,7 @@ ZEND_METHOD(DrawPath, cubicTo);
 ZEND_METHOD(DrawPath, close);
 ZEND_METHOD(DrawPath, ops);
 ZEND_METHOD(DrawPath, bounds);
+ZEND_METHOD(DrawPath, rect);
 ZEND_METHOD(DrawPath, recorded);
 ZEND_METHOD(DrawPath, kindsAddress);
 ZEND_METHOD(DrawPath, kindCount);
@@ -70,6 +73,7 @@ static const zend_function_entry class_DrawPath_methods[] = {
 	ZEND_ME(DrawPath, close, arginfo_class_DrawPath_close, ZEND_ACC_PUBLIC)
 	ZEND_ME(DrawPath, ops, arginfo_class_DrawPath_ops, ZEND_ACC_PUBLIC)
 	ZEND_ME(DrawPath, bounds, arginfo_class_DrawPath_bounds, ZEND_ACC_PUBLIC)
+	ZEND_ME(DrawPath, rect, arginfo_class_DrawPath_rect, ZEND_ACC_PUBLIC)
 	ZEND_ME(DrawPath, recorded, arginfo_class_DrawPath_recorded, ZEND_ACC_PUBLIC)
 	ZEND_ME(DrawPath, kindsAddress, arginfo_class_DrawPath_kindsAddress, ZEND_ACC_PUBLIC)
 	ZEND_ME(DrawPath, kindCount, arginfo_class_DrawPath_kindCount, ZEND_ACC_PUBLIC)

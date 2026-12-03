@@ -158,7 +158,7 @@ The full reference, with the layout of a path in memory and the comparison step 
 
 | Class | What it is |
 |---|---|
-| `DrawPath` | `moveTo()`, `lineTo()`, `quadTo()`, `cubicTo()`, `close()` build it; `ops()`, `bounds()` read it; `kindsAddress()`, `kindCount()`, `numbersAddress()`, `numberCount()` give its memory; `recorded()` says whether it is a recorded copy. A new path is empty |
+| `DrawPath` | `moveTo()`, `lineTo()`, `quadTo()`, `cubicTo()`, `close()` build it; `ops()`, `bounds()` read it; `rect()` gives its rectangle when it is one closed axis-aligned rectangle; `kindsAddress()`, `kindCount()`, `numbersAddress()`, `numberCount()` give its memory; `recorded()` says whether it is a recorded copy. A new path is empty |
 | `DrawMatrix(a, b, c, d, e, f)` | `toArray()` |
 | `DrawStrokeStyle(width, cap, join, miterLimit, dashes, dashOffset, reach)` | `width()`, `capCode()`, `joinCode()`, `miterLimit()`, `dashes()`, `dashOffset()`, `reach()` |
 | `DrawSolidPaint(red, green, blue, alpha)` | `components()` |

@@ -401,6 +401,60 @@ ZEND_METHOD(DrawPath, bounds)
 	phpdl_return_box(return_value, g->has_box, g->box);
 }
 
+/*
+ * Whether the path is one closed axis-aligned rectangle: M, three or four L and an optional Z, a
+ * fourth L returning to the M's point, and its four edges alternately level and upright, none of
+ * them without length.
+ */
+static bool phpdl_path_rect(const dl_geometry *g, dl_box *rect)
+{
+	const double *n = g->numbers;
+	uint32_t lines = 0;
+	bool level[4], upright[4];
+
+	if (g->nkinds == 0 || g->kinds[0] != 'M') {
+		return false;
+	}
+	while (1 + lines < g->nkinds && g->kinds[1 + lines] == 'L') {
+		lines++;
+	}
+	if (lines < 3 || lines > 4) {
+		return false;
+	}
+	if (1 + lines < g->nkinds && (g->kinds[1 + lines] != 'Z' || 2 + lines != g->nkinds)) {
+		return false;
+	}
+	if (lines == 4 && (n[8] != n[0] || n[9] != n[1])) {
+		return false;
+	}
+	for (int i = 0; i < 4; i++) {
+		const double *from = n + 2 * i, *to = n + 2 * ((i + 1) % 4);
+
+		level[i] = from[1] == to[1] && from[0] != to[0];
+		upright[i] = from[0] == to[0] && from[1] != to[1];
+	}
+	if (!(level[0] && upright[1] && level[2] && upright[3]) && !(upright[0] && level[1] && upright[2] && level[3])) {
+		return false;
+	}
+	/* The first and third corners are diagonally opposite. */
+	rect->x0 = fmin(n[0], n[4]);
+	rect->y0 = fmin(n[1], n[5]);
+	rect->x1 = fmax(n[0], n[4]);
+	rect->y1 = fmax(n[1], n[5]);
+	return true;
+}
+
+ZEND_METHOD(DrawPath, rect)
+{
+	dl_box rect = {0};
+	bool is;
+
+	ZEND_PARSE_PARAMETERS_NONE();
+
+	is = phpdl_path_rect(&phpdl_path_from(Z_OBJ_P(ZEND_THIS))->geometry, &rect);
+	phpdl_return_box(return_value, is, rect);
+}
+
 ZEND_METHOD(DrawPath, recorded)
 {
 	ZEND_PARSE_PARAMETERS_NONE();

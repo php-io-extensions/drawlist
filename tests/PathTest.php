@@ -105,6 +105,35 @@ it('boxes its points and control points as segments are added', function (): voi
     expect($path->bounds())->toBe([-5.0, -2.0, 25.0, 50.0]);
 });
 
+it('answers the rectangle of one closed axis-aligned rectangle, in either winding', function (array $segments): void {
+    expect(path($segments)->rect())->toBe([2.0, 3.0, 12.0, 8.0]);
+})->with([
+    'clockwise, three lines' => [[['M', 2.0, 3.0], ['L', 12.0, 3.0], ['L', 12.0, 8.0], ['L', 2.0, 8.0]]],
+    'clockwise, three lines and a close' => [[['M', 2.0, 3.0], ['L', 12.0, 3.0], ['L', 12.0, 8.0], ['L', 2.0, 8.0], ['Z']]],
+    'clockwise, four lines' => [[['M', 2.0, 3.0], ['L', 12.0, 3.0], ['L', 12.0, 8.0], ['L', 2.0, 8.0], ['L', 2.0, 3.0]]],
+    'clockwise, four lines and a close' => [[['M', 2.0, 3.0], ['L', 12.0, 3.0], ['L', 12.0, 8.0], ['L', 2.0, 8.0], ['L', 2.0, 3.0], ['Z']]],
+    'counterclockwise, three lines' => [[['M', 2.0, 3.0], ['L', 2.0, 8.0], ['L', 12.0, 8.0], ['L', 12.0, 3.0]]],
+    'counterclockwise, three lines and a close' => [[['M', 2.0, 3.0], ['L', 2.0, 8.0], ['L', 12.0, 8.0], ['L', 12.0, 3.0], ['Z']]],
+    'counterclockwise, four lines' => [[['M', 2.0, 3.0], ['L', 2.0, 8.0], ['L', 12.0, 8.0], ['L', 12.0, 3.0], ['L', 2.0, 3.0]]],
+    'counterclockwise from the far corner, four lines and a close' => [[['M', 12.0, 8.0], ['L', 12.0, 3.0], ['L', 2.0, 3.0], ['L', 2.0, 8.0], ['L', 12.0, 8.0], ['Z']]],
+]);
+
+it('answers no rectangle for any other path', function (array $segments): void {
+    expect(path($segments)->rect())->toBeNull();
+})->with([
+    'no segment' => [[]],
+    'a diamond in the same box' => [[['M', 7.0, 3.0], ['L', 12.0, 5.5], ['L', 7.0, 8.0], ['L', 2.0, 5.5], ['Z']]],
+    'two lines' => [[['M', 2.0, 3.0], ['L', 12.0, 3.0], ['L', 12.0, 8.0], ['Z']]],
+    'a fourth line that does not return' => [[['M', 2.0, 3.0], ['L', 12.0, 3.0], ['L', 12.0, 8.0], ['L', 2.0, 8.0], ['L', 2.0, 4.0]]],
+    'five lines' => [[['M', 2.0, 3.0], ['L', 12.0, 3.0], ['L', 12.0, 8.0], ['L', 2.0, 8.0], ['L', 2.0, 3.0], ['L', 12.0, 3.0]]],
+    'a curve for a side' => [[['M', 2.0, 3.0], ['L', 12.0, 3.0], ['L', 12.0, 8.0], ['Q', 7.0, 8.0, 2.0, 8.0], ['Z']]],
+    'a cubic after the rectangle' => [[['M', 2.0, 3.0], ['L', 12.0, 3.0], ['L', 12.0, 8.0], ['L', 2.0, 8.0], ['C', 2.0, 7.0, 2.0, 4.0, 2.0, 3.0]]],
+    'a second subpath' => [[['M', 2.0, 3.0], ['L', 12.0, 3.0], ['L', 12.0, 8.0], ['L', 2.0, 8.0], ['Z'], ['M', 20.0, 20.0]]],
+    'a side along the one before it' => [[['M', 2.0, 3.0], ['L', 7.0, 3.0], ['L', 12.0, 3.0], ['L', 12.0, 8.0], ['Z']]],
+    'a side without length' => [[['M', 2.0, 3.0], ['L', 2.0, 3.0], ['L', 12.0, 3.0], ['L', 12.0, 8.0], ['Z']]],
+    'a fourth corner off the upright' => [[['M', 2.0, 3.0], ['L', 12.0, 3.0], ['L', 12.0, 8.0], ['L', 3.0, 8.0], ['Z']]],
+]);
+
 it('keeps a long path whole, past the room it starts with', function (): void {
     $path = (new DrawPath())->moveTo(0.0, 0.0);
     for ($i = 1; $i <= 2000; $i++) {

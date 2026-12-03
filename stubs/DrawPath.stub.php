@@ -70,6 +70,13 @@ class DrawPath
      */
     public function bounds(): ?array {}
 
+    /**
+     * The rectangle the path is, [min x, min y, max x, max y], when it is one closed axis-aligned
+     * rectangle: M, three or four L and an optional Z, in either winding, a fourth L returning to
+     * the M's point, every edge with a length. null for any other path.
+     */
+    public function rect(): ?array {}
+
     /** Whether this is a recorded copy, whose blocks do not change or move. */
     public function recorded(): bool {}
 

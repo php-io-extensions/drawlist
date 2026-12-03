@@ -5,7 +5,7 @@ description: DrawPath - building and reading a path, its layout in memory, and t
 resource: stubs/DrawPath.stub.php
 tags: [path, packing, c]
 status: draft
-generated: { by: claude-sonnet/5.5, at: 2026-12-01T00:00:00Z }
+generated: { by: claude-sonnet/5.5, at: 2026-12-03T07:56:38Z }
 sources:
   - id: stub
     resource: stubs/DrawPath.stub.php
@@ -36,6 +36,8 @@ A new path is empty: the class has no constructor, and segments are added one ca
 # Reading
 
 `ops()` gives `['M', x, y]` and the rest, every number a float. `bounds()` gives `[x0, y0, x1, y1]` of every point and control point, or null.
+
+`rect()` gives `[min x, min y, max x, max y]` when the path is one closed axis-aligned rectangle, else null. Such a path is `M`, three or four `L`, and an optional `Z`, nothing more. A fourth `L` ends at the `M`'s point. The four edges, the last one back to the start, are alternately level (the same y) and upright (the same x), in either winding, and each has a length. Corners are compared as the numbers are, with no tolerance, so `-0.0` and `0.0` are one.[^source]
 
 # Layout
 
