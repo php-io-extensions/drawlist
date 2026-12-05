@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-04
+
+* **Update**: [Picture](/api/picture.md), [Group](/api/group.md): `DrawPicture::replay()` takes a fourth argument, `$glyphs`, true by default; false makes every call but `glyphs`, and looks no `glyphs` method up. `DrawPicture::holdsGlyphs()` says whether a `glyphs` call was recorded; `DrawGroup::holdsGlyphs()` whether a picture under the group, at any depth, did. `GlyphRunTest.php` gains 4 cases; the suite, 370 passed on Homebrew PHP 8.4.27 NTS and ZTS; `-Wall -Wextra` with no warning from `src/`, `fmadd` count 0.
+* **Update**: [Operands](/api/operands.md), [Picture](/api/picture.md): `DrawGlyphRun`, new, a run of glyphs as a recording keeps it: its ink box, or none. It can be extended. `DrawRecording::glyphs(run, paint)` records it with a paint, builds nothing from it, and `replay()` hands the reader's `glyphs` the run and the paint. A picture's box takes in a run's ink through the current matrix as step 4 writes, so [comparison](/api/group.md#comparison) sees it. `GlyphRunTest.php` 14 passed on Homebrew PHP 8.4.27 ZTS; `-Wall -Wextra` with no warning from `src/`, `fmadd` count 0.
+
 ## 2026-12-03
 
 * **Update**: [Path](/api/path.md): `DrawPath::rect()` answers `[min x, min y, max x, max y]` when the path is one closed axis-aligned rectangle (`M`, three or four `L`, an optional `Z`, either winding), else null. Built with `-Wall -Wextra` with no warning from `src/`, installed into Homebrew PHP 8.4 NTS and ZTS; PathTest 52 passed on ZTS, and with the fourth line's return unchecked one fails.

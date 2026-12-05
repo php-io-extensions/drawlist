@@ -10,7 +10,7 @@ zend_class_entry *phpdl_ce_DrawPicture;
 static zend_object_handlers phpdl_picture_handlers;
 
 /* The method replay() calls for each kind of call, interned once in MINIT. */
-static zend_string *phpdl_method[DL_CLIP + 1];
+static zend_string *phpdl_method[DL_GLYPHS + 1];
 
 static zend_object *phpdl_picture_create(zend_class_entry *ce)
 {
@@ -19,6 +19,7 @@ static zend_object *phpdl_picture_create(zend_class_entry *ce)
 	memset(&p->calls, 0, sizeof(p->calls));
 	p->constructed = false;
 	p->holder = NULL;
+	p->glyphs = false;
 	p->measured = false;
 	p->has_box = false;
 	zend_object_std_init(&p->std, ce);
@@ -92,6 +93,14 @@ bool phpdl_picture_measure(phpdl_picture *picture)
 				dl_box_join(&box, &has, dl_box_through(drawn, m));
 				break;
 			}
+			case DL_GLYPHS: {
+				const phpdl_glyph_run *run = phpdl_glyph_run_from(call->value);
+
+				if (run->has_ink) {
+					dl_box_join(&box, &has, dl_box_through(run->ink, m));
+				}
+				break;
+			}
 			default:
 				break;
 		}
@@ -126,6 +135,12 @@ ZEND_METHOD(DrawPicture, __construct)
 	if (!phpdl_recording_take(r, &p->calls)) {
 		RETURN_THROWS();
 	}
+	for (uint32_t i = 0; i < p->calls.n; i++) {
+		if (p->calls.v[i].kind == DL_GLYPHS) {
+			p->glyphs = true;
+			break;
+		}
+	}
 	p->constructed = true;
 }
 
@@ -145,17 +160,19 @@ ZEND_METHOD(DrawPicture, replay)
 {
 	zend_object *reader;
 	zval *non_zero = NULL, *even_odd = NULL, rules[2];
+	bool glyphs = true;
 	const dl_calls *calls;
 	/* Each method is looked up the first time its kind comes. */
-	zend_function *found[DL_CLIP + 1] = {NULL};
+	zend_function *found[DL_GLYPHS + 1] = {NULL};
 
 	(void) return_value;
 
-	ZEND_PARSE_PARAMETERS_START(1, 3)
+	ZEND_PARSE_PARAMETERS_START(1, 4)
 		Z_PARAM_OBJ(reader)
 		Z_PARAM_OPTIONAL
 		Z_PARAM_ZVAL(non_zero)
 		Z_PARAM_ZVAL(even_odd)
+		Z_PARAM_BOOL(glyphs)
 	ZEND_PARSE_PARAMETERS_END();
 
 	/* The two values belong to the caller: this frame holds them while it runs, and nothing after. */
@@ -177,6 +194,9 @@ ZEND_METHOD(DrawPicture, replay)
 		zval params[3];
 		uint32_t n = 0;
 
+		if (call->kind == DL_GLYPHS && !glyphs) {
+			continue;
+		}
 		/* The picture never changes and this call holds it, so its operands need no reference of their own here. */
 		switch (call->kind) {
 			case DL_FILL:
@@ -190,6 +210,11 @@ ZEND_METHOD(DrawPicture, replay)
 				ZVAL_OBJ(&params[1], call->paint);
 				ZVAL_OBJ(&params[2], call->style);
 				n = 3;
+				break;
+			case DL_GLYPHS:
+				ZVAL_OBJ(&params[0], call->value);
+				ZVAL_OBJ(&params[1], call->paint);
+				n = 2;
 				break;
 			case DL_TRANSFORM:
 			case DL_CLIP:
@@ -229,6 +254,13 @@ ZEND_METHOD(DrawPicture, box)
 	phpdl_return_box(return_value, p->has_box, p->box);
 }
 
+ZEND_METHOD(DrawPicture, holdsGlyphs)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+
+	RETURN_BOOL(phpdl_picture_from(Z_OBJ_P(ZEND_THIS))->glyphs);
+}
+
 ZEND_METHOD(DrawPicture, holder)
 {
 	zend_object *holder;
@@ -244,7 +276,7 @@ ZEND_METHOD(DrawPicture, holder)
 
 void phpdl_register_DrawPicture(void)
 {
-	static const char *const names[DL_CLIP + 1] = {"fill", "stroke", "save", "restore", "transform", "clip"};
+	static const char *const names[DL_GLYPHS + 1] = {"fill", "stroke", "save", "restore", "transform", "clip", "glyphs"};
 
 	phpdl_ce_DrawPicture = register_class_DrawPicture();
 	phpdl_ce_DrawPicture->create_object = phpdl_picture_create;
@@ -255,7 +287,7 @@ void phpdl_register_DrawPicture(void)
 	phpdl_picture_handlers.get_gc = phpdl_picture_gc;
 	phpdl_picture_handlers.clone_obj = NULL;
 
-	for (int i = 0; i <= DL_CLIP; i++) {
+	for (int i = 0; i <= DL_GLYPHS; i++) {
 		phpdl_method[i] = zend_string_init_interned(names[i], strlen(names[i]), true);
 	}
 }

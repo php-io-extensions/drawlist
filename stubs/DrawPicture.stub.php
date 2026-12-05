@@ -27,6 +27,7 @@ final class DrawPicture
      *
      *     fill(DrawPath $path, DrawSolidPaint|DrawGradientPaint $paint, mixed $rule)
      *     stroke(DrawPath $path, DrawSolidPaint|DrawGradientPaint $paint, DrawStrokeStyle $style)
+     *     glyphs(DrawGlyphRun $run, DrawSolidPaint|DrawGradientPaint $paint)
      *     save()
      *     restore()
      *     transform(DrawMatrix $matrix)
@@ -37,18 +38,26 @@ final class DrawPicture
      * recorded with, as its third argument. Neither is kept after replay() returns. What a method
      * returns is ignored; what it throws ends the replay.
      *
+     * With $glyphs false, no glyphs call is made and glyphs() is not looked up: every other call
+     * is made in order.
+     *
      * @param mixed $nonZero The value for DRAW_FILL_NON_ZERO.
      * @param mixed $evenOdd The value for DRAW_FILL_EVEN_ODD.
+     * @param bool $glyphs Whether glyphs calls are made.
      *
-     * @throws Error When $reader has no public method for a call.
+     * @throws Error When $reader has no public method for a call it is to be given.
      */
-    public function replay(object $reader, mixed $nonZero = DRAW_FILL_NON_ZERO, mixed $evenOdd = DRAW_FILL_EVEN_ODD): void {}
+    public function replay(object $reader, mixed $nonZero = DRAW_FILL_NON_ZERO, mixed $evenOdd = DRAW_FILL_EVEN_ODD, bool $glyphs = true): void {}
+
+    /** Whether a glyphs call was recorded. */
+    public function holdsGlyphs(): bool {}
 
     /**
      * The box of everything the picture draws, in its own space, [x0, y0, x1, y1]; null when no
-     * fill or stroke has a point. For each fill and stroke: the path's box, grown by the style's
-     * reach for a stroke, its four corners put through the matrices recorded before it, with
-     * save() and restore() keeping them. Clips are ignored. Worked out on the first call and kept.
+     * fill or stroke has a point and no glyph run has ink. For each fill and stroke: the path's
+     * box, grown by the style's reach for a stroke; for each glyph run, its ink. That box's four
+     * corners are put through the matrices recorded before it, with save() and restore() keeping
+     * them. Clips are ignored. Worked out on the first call and kept.
      *
      * @throws DrawListException When a product of the recorded matrices is not finite.
      */

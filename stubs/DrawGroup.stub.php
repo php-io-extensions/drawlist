@@ -38,6 +38,9 @@ final class DrawGroup
     /** @return list<DrawGroup|DrawPicture> The children in paint order, the same objects. */
     public function children(): array {}
 
+    /** Whether a picture under the group, at any depth, recorded a glyphs call. */
+    public function holdsGlyphs(): bool {}
+
     public function revision(): int {}
 
     /**

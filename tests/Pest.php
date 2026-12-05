@@ -118,6 +118,11 @@ class Writer
     {
         $this->log[] = ['clip', $path];
     }
+
+    public function glyphs(DrawGlyphRun $run, object $paint): void
+    {
+        $this->log[] = ['glyphs', $run, $paint];
+    }
 }
 
 /** What a DrawListException said: its code, $what and $value. */

@@ -39,7 +39,8 @@ enum {
 	DL_SAVE,
 	DL_RESTORE,
 	DL_TRANSFORM,
-	DL_CLIP
+	DL_CLIP,
+	DL_GLYPHS
 };
 
 /* A short path's kinds and numbers stay in the object itself. */
@@ -102,12 +103,20 @@ typedef struct {
 	zend_object std;
 } phpdl_gradient;
 
+/* A run of glyphs: the box around its ink, when it has any. */
+typedef struct {
+	bool constructed;
+	bool has_ink;
+	dl_box ink;
+	zend_object std;
+} phpdl_glyph_run;
+
 /* One recorded call. An operand a call does not take is NULL; each one held is counted. */
 typedef struct {
-	uint8_t kind;          /* DL_FILL .. DL_CLIP */
+	uint8_t kind;          /* DL_FILL .. DL_GLYPHS */
 	uint8_t rule;          /* DL_FILL: DL_FILL_NON_ZERO or DL_FILL_EVEN_ODD */
-	zend_object *value;    /* the path, or the matrix */
-	zend_object *paint;    /* DL_FILL and DL_STROKE */
+	zend_object *value;    /* the path, the matrix, or the glyph run */
+	zend_object *paint;    /* DL_FILL, DL_STROKE and DL_GLYPHS */
 	zend_object *style;    /* DL_STROKE */
 } dl_call;
 
@@ -126,6 +135,7 @@ typedef struct {
 	dl_calls calls;
 	bool constructed;
 	zend_object *holder;   /* the group that holds it, not counted: the group clears it */
+	bool glyphs;           /* a glyphs call was recorded */
 	bool measured;
 	bool has_box;
 	dl_box box;
@@ -213,6 +223,11 @@ static zend_always_inline phpdl_gradient *phpdl_gradient_from(zend_object *objec
 	return (phpdl_gradient *) ((char *) object - XtOffsetOf(phpdl_gradient, std));
 }
 
+static zend_always_inline phpdl_glyph_run *phpdl_glyph_run_from(zend_object *object)
+{
+	return (phpdl_glyph_run *) ((char *) object - XtOffsetOf(phpdl_glyph_run, std));
+}
+
 static zend_always_inline phpdl_recording *phpdl_recording_from(zend_object *object)
 {
 	return (phpdl_recording *) ((char *) object - XtOffsetOf(phpdl_recording, std));
@@ -249,6 +264,7 @@ extern zend_class_entry *phpdl_ce_DrawMatrix;
 extern zend_class_entry *phpdl_ce_DrawStrokeStyle;
 extern zend_class_entry *phpdl_ce_DrawSolidPaint;
 extern zend_class_entry *phpdl_ce_DrawGradientPaint;
+extern zend_class_entry *phpdl_ce_DrawGlyphRun;
 extern zend_class_entry *phpdl_ce_DrawRecording;
 extern zend_class_entry *phpdl_ce_DrawPicture;
 extern zend_class_entry *phpdl_ce_DrawGroup;
@@ -261,6 +277,7 @@ void phpdl_register_DrawMatrix(void);
 void phpdl_register_DrawStrokeStyle(void);
 void phpdl_register_DrawSolidPaint(void);
 void phpdl_register_DrawGradientPaint(void);
+void phpdl_register_DrawGlyphRun(void);
 void phpdl_register_DrawRecording(void);
 void phpdl_register_DrawPicture(void);
 void phpdl_register_DrawGroup(void);

@@ -173,6 +173,31 @@ ZEND_METHOD(DrawRecording, stroke)
 	GC_ADDREF(style);
 }
 
+ZEND_METHOD(DrawRecording, glyphs)
+{
+	zend_object *run, *paint;
+	phpdl_recording *r;
+	dl_call *call;
+
+	(void) return_value;
+
+	ZEND_PARSE_PARAMETERS_START(2, 2)
+		Z_PARAM_OBJ_OF_CLASS(run, phpdl_ce_DrawGlyphRun)
+		Z_PARAM_OBJ(paint)
+	ZEND_PARSE_PARAMETERS_END();
+
+	if ((r = phpdl_open(Z_OBJ_P(ZEND_THIS))) == NULL
+			|| !phpdl_operand_ready(run)
+			|| !phpdl_is_paint(paint)) {
+		RETURN_THROWS();
+	}
+	call = phpdl_add(&r->calls, DL_GLYPHS);
+	call->value = run;
+	GC_ADDREF(run);
+	call->paint = paint;
+	GC_ADDREF(paint);
+}
+
 ZEND_METHOD(DrawRecording, save)
 {
 	phpdl_recording *r;

@@ -4,8 +4,8 @@
 
 /**
  * The calls of a picture, while they are being recorded. Each is kept in order with its
- * operands: the store's own paths, paints, stroke styles and matrices, and a fill rule as one of
- * its constants. Nothing is drawn, flattened or put through a matrix.
+ * operands: the store's own paths, paints, stroke styles, matrices and glyph runs, and a fill rule
+ * as one of its constants. Nothing is drawn, flattened or put through a matrix.
  *
  * A DrawPath is kept as it is when recorded (see DrawPath). The other operands never change, and
  * are kept as the objects given.
@@ -28,6 +28,13 @@ final class DrawRecording
 
     /** @throws Error When the recording is spent. */
     public function stroke(DrawPath $path, DrawSolidPaint|DrawGradientPaint $paint, DrawStrokeStyle $style): void {}
+
+    /**
+     * A run of glyphs, painted. The run is kept as the object given, as a paint is.
+     *
+     * @throws Error When the recording is spent.
+     */
+    public function glyphs(DrawGlyphRun $run, DrawSolidPaint|DrawGradientPaint $paint): void {}
 
     /** @throws Error When the recording is spent. */
     public function save(): void {}

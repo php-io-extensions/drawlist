@@ -110,6 +110,8 @@ bool phpdl_operand_ready(zend_object *operand)
 		ready = phpdl_solid_from(operand)->constructed;
 	} else if (instanceof_function(operand->ce, phpdl_ce_DrawGradientPaint)) {
 		ready = phpdl_gradient_from(operand)->constructed;
+	} else if (instanceof_function(operand->ce, phpdl_ce_DrawGlyphRun)) {
+		ready = phpdl_glyph_run_from(operand)->constructed;
 	}
 	if (!ready) {
 		zend_throw_error(NULL, "The %s was never constructed.", ZSTR_VAL(operand->ce->name));
@@ -147,6 +149,7 @@ PHP_MINIT_FUNCTION(drawlist)
 	phpdl_register_DrawStrokeStyle();
 	phpdl_register_DrawSolidPaint();
 	phpdl_register_DrawGradientPaint();
+	phpdl_register_DrawGlyphRun();
 	phpdl_register_DrawRecording();
 	phpdl_register_DrawPicture();
 	phpdl_register_DrawGroup();
