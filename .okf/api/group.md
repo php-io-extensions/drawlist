@@ -5,7 +5,7 @@ description: DrawGroup and DrawComparison - the tree, the revision, the values a
 resource: stubs/DrawGroup.stub.php
 tags: [group, tree, damage, matrix, c]
 status: draft
-generated: { by: claude-opus/5.5, at: 2026-12-04T19:53:53Z }
+generated: { by: claude-opus/5.5, at: 2026-12-08T01:07:04Z }
 sources:
   - id: stub
     resource: stubs/DrawGroup.stub.php
@@ -28,6 +28,7 @@ A group holds pictures and groups in paint order, with a matrix, a clip and an a
 | `children()` | The children in paint order |
 | `holder()` | The group that holds this one; `DrawPicture::holder()` is the same for a picture |
 | `holdsGlyphs()` | Whether a picture under the group, at any depth, recorded a `glyphs` call; walked each time it is asked |
+| `holdsImages()` | The same, for an `image` call |
 
 A group keeps its children alive. A child keeps no reference to its group, and has no holder once the group is gone.
 
@@ -46,7 +47,7 @@ A new group's revision is 1. It rises by 1, in the group and in every group abov
 A `DrawComparison` is made of one group, which it keeps alive.[^comparison] Its `differences()` answers where the tree under that group differs from its own last call; two comparisons of one tree each keep their own. Rects are `[x, y, width, height]` in the group's own space with its matrix applied.
 
 1. Walk the tree in paint order from the group, with the identity matrix, an opacity of 1.0 and no clips. Entering a group: when it has a matrix, the current one becomes `current × group's` (the [picture](/api/picture.md) product); the opacity is multiplied by the group's; when it has a clip, the clip's segments and the current matrix are added to the chain.
-2. Each picture is an entry: the picture, the matrix, the opacity, the chain of clips, and its box through the matrix (the four corners, as for a picture's box), a run of glyphs counting by its ink, or none when the picture draws nothing.
+2. Each picture is an entry: the picture, the matrix, the opacity, the chain of clips, and its box through the matrix (the four corners, as for a picture's box), a run of glyphs counting by its ink and an image by its size or its part's, or none when the picture draws nothing.
 3. A picture was there before when the same object was in the last walk. Of those, one longest run that kept its order stays in place (a longest increasing run of their old positions, by patience sorting).
 4. In the new order: an entry in that run, equal to its old one in every part, reports nothing. Any other entry that was there before reports its old box, then its new box when that differs from the old. A new entry reports its box.
 5. Then, in the old order, each entry that is gone reports its box.

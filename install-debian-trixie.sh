@@ -128,6 +128,14 @@ PHP_EXT_DIR="$("$RESOLVED_PHP_CONFIG" --extension-dir 2>/dev/null)" \
     || die "Could not determine PHP extension dir from php-config."
 [ -n "$PHP_EXT_DIR" ] || die "Could not determine PHP extension dir."
 
+# mux_gd() reads an image of PHP's gd through libgd's header.
+if php -r 'exit(extension_loaded("gd") ? 0 : 1);' \
+    && [ ! -f "$("$RESOLVED_PHP_CONFIG" --include-dir)/ext/gd/libgd/gd.h" ] \
+    && [ ! -f /usr/include/gd.h ] && [ ! -f /usr/local/include/gd.h ]; then
+    step "📦 Installing libgd's header..."
+    $SUDO apt-get install -y libgd-dev || die "gd.h not found — install: apt install libgd-dev"
+fi
+
 CLI_SCAN_DIR="$(php --ini 2>/dev/null | awk -F': ' '/Scan for additional \.ini files in:/{print $2}' || true)"
 
 ok "PHP version:   ${PHP_VER_MM}"

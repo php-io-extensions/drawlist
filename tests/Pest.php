@@ -123,6 +123,11 @@ class Writer
     {
         $this->log[] = ['glyphs', $run, $paint];
     }
+
+    public function image(DrawImage $image, float $opacity, mixed $sampling, ?array $part): void
+    {
+        $this->log[] = ['image', $image, $opacity, $sampling, $part];
+    }
 }
 
 /** What a DrawListException said: its code, $what and $value. */

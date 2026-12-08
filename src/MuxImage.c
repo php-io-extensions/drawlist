@@ -4,6 +4,7 @@
 
 #include "runtime.h"
 #include "../stubs/MuxImage_arginfo.h"
+#include <stdlib.h>
 
 zend_class_entry *phpdl_ce_MuxImage;
 static zend_object_handlers phpdl_mux_image_handlers;
@@ -26,9 +27,24 @@ static void phpdl_mux_image_free(zend_object *object)
 	phpdl_mux_image *m = phpdl_mux_image_from(object);
 
 	if (m->bytes != NULL) {
-		efree(m->bytes);
+		free(m->bytes);
 	}
 	zend_object_std_dtor(object);
+}
+
+bool phpdl_mux_image_allocate(phpdl_mux_image *m, const px_format *format, int width, int height)
+{
+	size_t stride = px_row_bytes(format, width), size = px_size(format, stride, width, height);
+
+	m->bytes = calloc(1, size);
+	if (m->bytes == NULL) {
+		phpdl_refuse(DL_NO_MEMORY, "size", (double) size, "There is no memory for an image of %d by %d, %zu bytes.", width, height, size);
+		return false;
+	}
+	m->stride = stride;
+	m->size = size;
+	m->constructed = true;
+	return true;
 }
 
 /* The image, or NULL with the Error thrown when its constructor never ran. */
@@ -65,9 +81,10 @@ ZEND_METHOD(MuxImage, __construct)
 	if (!phpdl_construct_once(&m->constructed, "MuxImage")) {
 		RETURN_THROWS();
 	}
-	m->stride = px_row_bytes(format, (int) width);
-	m->size = px_size(format, m->stride, (int) width, (int) height);
-	m->bytes = ecalloc(1, m->size);
+	if (!phpdl_mux_image_allocate(m, format, (int) width, (int) height)) {
+		m->constructed = false;
+		RETURN_THROWS();
+	}
 }
 
 ZEND_METHOD(MuxImage, address)

@@ -24,6 +24,9 @@ void phpdl_calls_free(dl_calls *calls)
 		phpdl_release(gone.v[i].value);
 		phpdl_release(gone.v[i].paint);
 		phpdl_release(gone.v[i].style);
+		if (gone.v[i].placing != NULL) {
+			efree(gone.v[i].placing);
+		}
 	}
 	if (gone.v != NULL) {
 		efree(gone.v);
@@ -104,6 +107,7 @@ static dl_call *phpdl_add(dl_calls *calls, uint8_t kind)
 	call->value = NULL;
 	call->paint = NULL;
 	call->style = NULL;
+	call->placing = NULL;
 	return call;
 }
 
@@ -196,6 +200,88 @@ ZEND_METHOD(DrawRecording, glyphs)
 	GC_ADDREF(run);
 	call->paint = paint;
 	GC_ADDREF(paint);
+}
+
+/*
+ * The part of an image a list names, into out. False, with the refusal thrown, when it is not four ints in order or
+ * not a rect of at least one pixel inside the image.
+ */
+static bool phpdl_part_of(HashTable *list, const phpdl_image *image, zend_long out[4])
+{
+	if (zend_hash_num_elements(list) != 4) {
+		phpdl_refuse(DL_BAD_LIST, "part", (double) zend_hash_num_elements(list), "part takes a list of 4 ints, got %u.",
+			zend_hash_num_elements(list));
+		return false;
+	}
+	for (uint32_t i = 0; i < 4; i++) {
+		zval *number = zend_hash_index_find(list, i);
+
+		if (number != NULL) {
+			ZVAL_DEREF(number);
+		}
+		if (number == NULL || Z_TYPE_P(number) != IS_LONG) {
+			phpdl_refuse(DL_BAD_LIST, "part", (double) i, "part takes a list of 4 ints, got %s at %u.",
+				number == NULL ? "nothing" : zend_zval_value_name(number), i);
+			return false;
+		}
+		out[i] = Z_LVAL_P(number);
+	}
+	/* One axis at a time, with no sum of the caller's numbers: x and width, then y and height. */
+	for (uint32_t axis = 0; axis < 2; axis++) {
+		const zend_long size = axis == 0 ? image->width : image->height;
+		zend_long bad;
+
+		if (out[axis] < 0 || out[axis] >= size) {
+			bad = out[axis];
+		} else if (out[axis + 2] < 1 || out[axis + 2] > size - out[axis]) {
+			bad = out[axis + 2];
+		} else {
+			continue;
+		}
+		phpdl_refuse(DL_OUT_OF_RANGE, "part", (double) bad,
+			"part [" ZEND_LONG_FMT ", " ZEND_LONG_FMT ", " ZEND_LONG_FMT ", " ZEND_LONG_FMT "] is not inside an image of "
+			ZEND_LONG_FMT " by " ZEND_LONG_FMT ".", out[0], out[1], out[2], out[3], image->width, image->height);
+		return false;
+	}
+	return true;
+}
+
+ZEND_METHOD(DrawRecording, image)
+{
+	zend_object *image;
+	double opacity = 1.0;
+	zend_long sampling = 0;
+	bool no_sampling = true;
+	HashTable *part = NULL;
+	zend_long pixels[4] = {0, 0, 0, 0};
+	phpdl_recording *r;
+	dl_call *call;
+
+	(void) return_value;
+
+	ZEND_PARSE_PARAMETERS_START(1, 4)
+		Z_PARAM_OBJ_OF_CLASS(image, phpdl_ce_DrawImage)
+		Z_PARAM_OPTIONAL
+		Z_PARAM_DOUBLE(opacity)
+		Z_PARAM_LONG_OR_NULL(sampling, no_sampling)
+		Z_PARAM_ARRAY_HT_OR_NULL(part)
+	ZEND_PARSE_PARAMETERS_END();
+
+	if ((r = phpdl_open(Z_OBJ_P(ZEND_THIS))) == NULL
+			|| !phpdl_operand_ready(image)
+			|| !phpdl_within(opacity, 0.0, 1.0, "opacity")
+			|| (!no_sampling && !phpdl_code(sampling, DL_SAMPLING_NEAREST, "sampling"))
+			|| (part != NULL && !phpdl_part_of(part, phpdl_image_from(image), pixels))) {
+		RETURN_THROWS();
+	}
+	call = phpdl_add(&r->calls, DL_IMAGE);
+	call->value = image;
+	GC_ADDREF(image);
+	call->placing = emalloc(sizeof(dl_placing));
+	call->placing->opacity = opacity;
+	call->placing->sampling = no_sampling ? DL_SAMPLING_NONE : (int) sampling;
+	call->placing->has_part = part != NULL;
+	memcpy(call->placing->part, pixels, sizeof(pixels));
 }
 
 ZEND_METHOD(DrawRecording, save)

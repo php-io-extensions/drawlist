@@ -112,6 +112,8 @@ bool phpdl_operand_ready(zend_object *operand)
 		ready = phpdl_gradient_from(operand)->constructed;
 	} else if (instanceof_function(operand->ce, phpdl_ce_DrawGlyphRun)) {
 		ready = phpdl_glyph_run_from(operand)->constructed;
+	} else if (instanceof_function(operand->ce, phpdl_ce_DrawImage)) {
+		ready = phpdl_image_from(operand)->constructed;
 	}
 	if (!ready) {
 		zend_throw_error(NULL, "The %s was never constructed.", ZSTR_VAL(operand->ce->name));
@@ -150,12 +152,19 @@ PHP_MINIT_FUNCTION(drawlist)
 	phpdl_register_DrawSolidPaint();
 	phpdl_register_DrawGradientPaint();
 	phpdl_register_DrawGlyphRun();
+	phpdl_register_DrawImage();
 	phpdl_register_DrawRecording();
 	phpdl_register_DrawPicture();
 	phpdl_register_DrawGroup();
 	phpdl_register_DrawComparison();
 	phpdl_register_MuxFormat();
 	phpdl_register_MuxImage();
+
+#ifdef DRAWLIST_GD
+	if (!phpdl_gd_start()) {
+		zend_hash_str_del(CG(function_table), "mux_gd", sizeof("mux_gd") - 1);
+	}
+#endif
 
 	return SUCCESS;
 }
@@ -182,6 +191,7 @@ PHP_MINFO_FUNCTION(drawlist)
 
 static const zend_module_dep drawlist_deps[] = {
 	ZEND_MOD_REQUIRED("spl")
+	ZEND_MOD_OPTIONAL("gd")
 	ZEND_MOD_END
 };
 

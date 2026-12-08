@@ -218,6 +218,30 @@ ZEND_METHOD(DrawGroup, holdsGlyphs)
 	RETURN_BOOL(phpdl_group_glyphs(PHPDL_GROUP()));
 }
 
+/* Whether a picture under `group`, at any depth, recorded an image call. */
+static bool phpdl_group_images(const phpdl_group *group)
+{
+	for (uint32_t i = 0; i < group->n; i++) {
+		zend_object *child = group->children[i];
+
+		if (child->ce == phpdl_ce_DrawPicture) {
+			if (phpdl_picture_from(child)->images) {
+				return true;
+			}
+		} else if (phpdl_group_images(phpdl_group_from(child))) {
+			return true;
+		}
+	}
+	return false;
+}
+
+ZEND_METHOD(DrawGroup, holdsImages)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+
+	RETURN_BOOL(phpdl_group_images(PHPDL_GROUP()));
+}
+
 ZEND_METHOD(DrawGroup, revision)
 {
 	ZEND_PARSE_PARAMETERS_NONE();

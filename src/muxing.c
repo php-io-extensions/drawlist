@@ -1,5 +1,5 @@
 /*
- * mux_rects(), mux_pixel() and mux_fill(): the calls over memory at an address. Every argument is checked here, so
+ * mux_rects(), mux_convert(), mux_pixel() and mux_fill(): the calls over memory at an address. Every argument is checked here, so
  * the pixel core is handed only what it can act on.
  */
 
@@ -121,6 +121,53 @@ ZEND_FUNCTION(mux_rects)
 	}
 	efree(rects);
 	efree(written);
+}
+
+bool phpdl_32_bit(const px_format *format, const char *what)
+{
+	if (format->layout == PX_LAYOUT_RGBA8888) {
+		return true;
+	}
+	phpdl_refuse(DL_OUT_OF_RANGE, what, (double) format->layout, "%s is a 32-bit format, got layout %d.", what, format->layout);
+	return false;
+}
+
+ZEND_FUNCTION(mux_convert)
+{
+	zend_object *from_object, *to_object;
+	zend_long address, stride, width, height;
+	zval *rect_list;
+	const px_format *from, *to;
+	px_image source, target;
+	px_rect rect;
+	phpdl_mux_image *image;
+
+	ZEND_PARSE_PARAMETERS_START(7, 7)
+		Z_PARAM_OBJ_OF_CLASS(from_object, phpdl_ce_MuxFormat)
+		Z_PARAM_LONG(address)
+		Z_PARAM_LONG(stride)
+		Z_PARAM_LONG(width)
+		Z_PARAM_LONG(height)
+		Z_PARAM_ARRAY(rect_list)
+		Z_PARAM_OBJ_OF_CLASS(to_object, phpdl_ce_MuxFormat)
+	ZEND_PARSE_PARAMETERS_END();
+
+	from = phpdl_mux_format_of(from_object);
+	to = from == NULL ? NULL : phpdl_mux_format_of(to_object);
+	if (to == NULL || !phpdl_32_bit(from, "from") || !phpdl_32_bit(to, "to")
+			|| !phpdl_image_of(from, address, stride, width, height, "address", "stride", &source)
+			|| !phpdl_rect_of(rect_list, (int) width, (int) height, "rect", 0, &rect)) {
+		RETURN_THROWS();
+	}
+	object_init_ex(return_value, phpdl_ce_MuxImage);
+	image = phpdl_mux_image_from(Z_OBJ_P(return_value));
+	if (!phpdl_mux_image_allocate(image, to, rect.width, rect.height)) {
+		zval_ptr_dtor(return_value);
+		ZVAL_UNDEF(return_value);
+		RETURN_THROWS();
+	}
+	target = (px_image) {image->bytes, image->stride, rect.width, rect.height};
+	px_convert(from, &source, rect, to, &target);
 }
 
 ZEND_FUNCTION(mux_pixel)

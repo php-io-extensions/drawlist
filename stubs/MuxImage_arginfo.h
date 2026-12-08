@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 2c84ac4be39047dd234e37b50e4842f20d908a81 */
+ * Stub hash: 5ac2982c571212fff5a3c60e1a8d070088ef18c7 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_MuxImage___construct, 0, 0, 3)
 	ZEND_ARG_OBJ_INFO(0, format, MuxFormat, 0)

@@ -117,6 +117,7 @@ final class NamedPaint extends DrawSolidPaint
 * PHP 8.4 or later, NTS or ZTS
 * Linux or macOS
 * A C compiler and the PHP development headers. No system library.
+* For `mux_gd()`: PHP's gd, and libgd's header when the extension is built (`libgd-dev` on Debian).
 
 ## Installation
 
@@ -164,8 +165,9 @@ The full reference, with the layout of a path in memory and the comparison step 
 | `DrawSolidPaint(red, green, blue, alpha)` | `components()` |
 | `DrawGradientPaint(kind, geometry, stops, spread)` | `kind()`, `geometry()`, `stops()`, `spreadCode()` |
 | `DrawGlyphRun(ink)` | A run of glyphs as a recording keeps it: `ink()`, the box around its ink as `[x0, y0, x1, y1]`, or null when it has none |
+| `DrawImage(width, height)` | An image as a recording keeps it: `size()`, in pixels |
 
-Caps, joins, spreads, gradient kinds and fill rules are the `DRAW_*` constants. These six classes can be extended.
+Caps, joins, spreads, gradient kinds, fill rules and samplings are the `DRAW_*` constants. These seven classes can be extended.
 
 ### DrawRecording and DrawPicture
 
@@ -176,9 +178,10 @@ Caps, joins, spreads, gradient kinds and fill rules are the `DRAW_*` constants. 
 | `save()`, `restore()` | Record them |
 | `transform(matrix)`, `clip(path)` | Record a matrix or a clip |
 | `glyphs(run, paint)` | Record a run of glyphs with a paint |
+| `image(image, opacity, sampling, part)` | Record an image, or the part `[x, y, width, height]` of it |
 | `new DrawPicture(recording)` | The picture; the recording is spent |
-| `replay(reader, nonZero, evenOdd, glyphs)` | Call `reader` once for each recorded call, with the operands the picture keeps; with `glyphs` false, every call but `glyphs` |
-| `holdsGlyphs()` | Whether a `glyphs` call was recorded |
+| `replay(reader, nonZero, evenOdd, glyphs, images, smooth, nearest)` | Call `reader` once for each recorded call, with the operands the picture keeps; with `glyphs` false, every call but `glyphs`, and with `images` false, every call but `image` |
+| `holdsGlyphs()`, `holdsImages()` | Whether a `glyphs` or an `image` call was recorded |
 | `box()` | `[x0, y0, x1, y1]` of what it draws, or null |
 | `holder()` | The group that holds it, or null |
 
@@ -188,7 +191,7 @@ Caps, joins, spreads, gradient kinds and fill rules are the `DRAW_*` constants. 
 |---|---|
 | `attach(child)`, `detach(child)` | Add a picture or a group last in paint order; take one out |
 | `children()`, `holder()` | The children; the group that holds this one |
-| `holdsGlyphs()` | Whether a picture under it, at any depth, recorded a `glyphs` call |
+| `holdsGlyphs()`, `holdsImages()` | Whether a picture under it, at any depth, recorded a `glyphs` or an `image` call |
 | `revision()` | Rises when this group, or anything under it, changes |
 | `setMatrix(matrix)`, `matrix()` | The matrix of everything under it, or none |
 | `setClipPath(path)`, `clipPath()` | The clip of everything under it, or none |
@@ -202,6 +205,8 @@ Caps, joins, spreads, gradient kinds and fill rules are the `DRAW_*` constants. 
 | `new MuxFormat(layout, bitOrder, byteOrder, channelOrder, scan, alpha, palette)` | How pixels are stored, from the `MUX_*` constants; a palette of at most 16 inks |
 | `new MuxImage(format, width, height)` | Zeroed memory for an image, freed with it; `address()`, `stride()`, `size()` |
 | `mux_rects(from, fromAddress, fromStride, to, toAddress, toStride, width, height, rects, dither)` | Convert the pixels inside each rect; answers the rects written |
+| `mux_convert(from, address, stride, width, height, rect, to)` | A rect of 32-bit pixels in another 32-bit format, the alpha kept, as a new `MuxImage` |
+| `mux_gd(image, to)` | A truecolor `GdImage`'s pixels in a 32-bit format, as a new `MuxImage` |
 | `mux_pixel(format, address, stride, width, height, x, y)` | One pixel as `0xRRGGBBAA`, straight |
 | `mux_fill(format, address, stride, width, height, rect, rgba)` | One color into a rect |
 
@@ -209,7 +214,7 @@ Eleven layouts: 1-bit rows and pages, 2-, 4- and 8-bit index, 12, 16, 18, 24 and
 
 ### What is refused
 
-A segment before any `moveTo()`, a number that is not finite or is outside what its argument takes, a gradient that is not laid out as one, a picture from a recording whose `save()` and `restore()` do not pair, and a child that is already held or would sit under itself throw `DrawListException`, an `InvalidArgumentException`. So do a format part a layout does not read, a palette a format cannot keep, an address of 0, a stride under a row, and a rect outside its image. Its code says why, `$what` names the argument and `$value` is the number, or an entry's place in its list.
+A segment before any `moveTo()`, a number that is not finite or is outside what its argument takes, a gradient that is not laid out as one, a picture from a recording whose `save()` and `restore()` do not pair, and a child that is already held or would sit under itself throw `DrawListException`, an `InvalidArgumentException`. So do a format part a layout does not read, a palette a format cannot keep, an address of 0, a stride under a row, a rect outside its image, a `GdImage` with a palette, and an image there is no memory for. Its code says why, `$what` names the argument and `$value` is the number, or an entry's place in its list.
 
 A call the store cannot act on (a method on a spent recording, a segment added to a recorded path, `replay()` onto an object without a method for a call) is an `Error`.
 

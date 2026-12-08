@@ -23,7 +23,8 @@ enum {
 	DL_UNPAIRED = 4,
 	DL_HELD = 5,
 	DL_UNDER_ITSELF = 6,
-	DL_BAD_LIST = 7
+	DL_BAD_LIST = 7,
+	DL_NO_MEMORY = 8
 };
 
 enum { DL_FILL_NON_ZERO = 0, DL_FILL_EVEN_ODD = 1 };
@@ -31,6 +32,7 @@ enum { DL_CAP_BUTT = 0, DL_CAP_ROUND = 1, DL_CAP_SQUARE = 2 };
 enum { DL_JOIN_MITER = 0, DL_JOIN_ROUND = 1, DL_JOIN_BEVEL = 2 };
 enum { DL_SPREAD_PAD = 0, DL_SPREAD_REPEAT = 1, DL_SPREAD_REFLECT = 2 };
 enum { DL_GRADIENT_LINEAR = 0, DL_GRADIENT_RADIAL = 1 };
+enum { DL_SAMPLING_NONE = -1, DL_SAMPLING_SMOOTH = 0, DL_SAMPLING_NEAREST = 1 };
 
 /* What was recorded. */
 enum {
@@ -40,7 +42,8 @@ enum {
 	DL_RESTORE,
 	DL_TRANSFORM,
 	DL_CLIP,
-	DL_GLYPHS
+	DL_GLYPHS,
+	DL_IMAGE
 };
 
 /* A short path's kinds and numbers stay in the object itself. */
@@ -111,13 +114,29 @@ typedef struct {
 	zend_object std;
 } phpdl_glyph_run;
 
+/* An image: its size in pixels. */
+typedef struct {
+	bool constructed;
+	zend_long width, height;
+	zend_object std;
+} phpdl_image;
+
+/* How one recorded image is drawn. */
+typedef struct {
+	double opacity;
+	int sampling;          /* DL_SAMPLING_NONE when none was asked for */
+	bool has_part;
+	zend_long part[4];     /* x, y, width, height, in the image's pixels */
+} dl_placing;
+
 /* One recorded call. An operand a call does not take is NULL; each one held is counted. */
 typedef struct {
-	uint8_t kind;          /* DL_FILL .. DL_GLYPHS */
+	uint8_t kind;          /* DL_FILL .. DL_IMAGE */
 	uint8_t rule;          /* DL_FILL: DL_FILL_NON_ZERO or DL_FILL_EVEN_ODD */
-	zend_object *value;    /* the path, the matrix, or the glyph run */
+	zend_object *value;    /* the path, the matrix, the glyph run, or the image */
 	zend_object *paint;    /* DL_FILL, DL_STROKE and DL_GLYPHS */
 	zend_object *style;    /* DL_STROKE */
+	dl_placing *placing;   /* DL_IMAGE: allocated */
 } dl_call;
 
 typedef struct {
@@ -136,6 +155,7 @@ typedef struct {
 	bool constructed;
 	zend_object *holder;   /* the group that holds it, not counted: the group clears it */
 	bool glyphs;           /* a glyphs call was recorded */
+	bool images;           /* an image call was recorded */
 	bool measured;
 	bool has_box;
 	dl_box box;
@@ -193,7 +213,7 @@ typedef struct {
 
 typedef struct {
 	bool constructed;
-	uint8_t *bytes;        /* allocated, zeroed */
+	uint8_t *bytes;        /* calloc()ed: an image too large for the machine is refused, not fatal */
 	size_t stride, size;
 	zend_object std;
 } phpdl_mux_image;
@@ -226,6 +246,11 @@ static zend_always_inline phpdl_gradient *phpdl_gradient_from(zend_object *objec
 static zend_always_inline phpdl_glyph_run *phpdl_glyph_run_from(zend_object *object)
 {
 	return (phpdl_glyph_run *) ((char *) object - XtOffsetOf(phpdl_glyph_run, std));
+}
+
+static zend_always_inline phpdl_image *phpdl_image_from(zend_object *object)
+{
+	return (phpdl_image *) ((char *) object - XtOffsetOf(phpdl_image, std));
 }
 
 static zend_always_inline phpdl_recording *phpdl_recording_from(zend_object *object)
@@ -265,6 +290,7 @@ extern zend_class_entry *phpdl_ce_DrawStrokeStyle;
 extern zend_class_entry *phpdl_ce_DrawSolidPaint;
 extern zend_class_entry *phpdl_ce_DrawGradientPaint;
 extern zend_class_entry *phpdl_ce_DrawGlyphRun;
+extern zend_class_entry *phpdl_ce_DrawImage;
 extern zend_class_entry *phpdl_ce_DrawRecording;
 extern zend_class_entry *phpdl_ce_DrawPicture;
 extern zend_class_entry *phpdl_ce_DrawGroup;
@@ -278,6 +304,7 @@ void phpdl_register_DrawStrokeStyle(void);
 void phpdl_register_DrawSolidPaint(void);
 void phpdl_register_DrawGradientPaint(void);
 void phpdl_register_DrawGlyphRun(void);
+void phpdl_register_DrawImage(void);
 void phpdl_register_DrawRecording(void);
 void phpdl_register_DrawPicture(void);
 void phpdl_register_DrawGroup(void);
@@ -287,6 +314,17 @@ void phpdl_register_MuxImage(void);
 
 /* The format of a MuxFormat, or NULL with the Error thrown when its constructor never ran. */
 const px_format *phpdl_mux_format_of(zend_object *object);
+
+/* True for a format of 32 bits a pixel; otherwise refused under the name what. */
+bool phpdl_32_bit(const px_format *format, const char *what);
+
+#ifdef DRAWLIST_GD
+/* Finds what mux_gd() needs of PHP's gd. False when gd is not loaded. */
+bool phpdl_gd_start(void);
+#endif
+
+/* Gives a MuxImage its zeroed memory. False, with the refusal, when the machine has not got it. */
+bool phpdl_mux_image_allocate(phpdl_mux_image *image, const px_format *format, int width, int height);
 
 /* Throws a DrawListException with its code, $what, $value and the message. */
 void phpdl_refuse(zend_long code, const char *what, double value, const char *format, ...) ZEND_ATTRIBUTE_FORMAT(printf, 4, 5);

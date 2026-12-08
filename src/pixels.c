@@ -887,6 +887,62 @@ static bool px_same_storage(const px_format *a, const px_format *b)
 	return true;
 }
 
+void px_convert(const px_format *from, const px_image *source, px_rect rect, const px_format *to, const px_image *target)
+{
+	const uint8_t *at = px_rgba_at[from->channel_order], *into = px_rgba_at[to->channel_order];
+	bool same = from->channel_order == to->channel_order && from->alpha == to->alpha;
+	bool multiply = from->alpha == PX_ALPHA_STRAIGHT && to->alpha == PX_ALPHA_PREMULTIPLIED;
+	bool divide = from->alpha == PX_ALPHA_PREMULTIPLIED && to->alpha == PX_ALPHA_STRAIGHT;
+
+	for (int y = 0; y < rect.height; y++) {
+		const uint8_t *p = source->bytes + (size_t) px_row(from, source, rect.y + y) * source->stride + (size_t) rect.x * 4;
+		uint8_t *q = target->bytes + (size_t) px_row(to, target, y) * target->stride;
+
+		if (same) {
+			memcpy(q, p, (size_t) rect.width * 4);
+			continue;
+		}
+		for (int x = 0; x < rect.width; x++, p += 4, q += 4) {
+			uint32_t a = p[at[3]];
+
+			for (int c = 0; c < 3; c++) {
+				uint32_t v = p[at[c]];
+
+				if (multiply) {
+					v = (v * a + 127u) / 255u;
+				} else if (divide) {
+					v = a == 0 ? 0 : (v * 255u + a / 2) / a;
+					v = v > 255u ? 255u : v;
+				}
+				q[into[c]] = (uint8_t) v;
+			}
+			q[into[3]] = (uint8_t) a;
+		}
+	}
+}
+
+void px_from_gd(const int *const *rows, const px_format *to, const px_image *target)
+{
+	const uint8_t *into = px_rgba_at[to->channel_order];
+	bool multiply = to->alpha == PX_ALPHA_PREMULTIPLIED;
+
+	for (int y = 0; y < target->height; y++) {
+		const int *p = rows[y];
+		uint8_t *q = target->bytes + (size_t) px_row(to, target, y) * target->stride;
+
+		for (int x = 0; x < target->width; x++, q += 4) {
+			uint32_t word = (uint32_t) p[x], clear = (word >> 24) & 0x7Fu, a = 255u - ((clear << 1) + (clear >> 6));
+
+			for (int c = 0; c < 3; c++) {
+				uint32_t v = (word >> (16 - 8 * c)) & 0xFFu;
+
+				q[into[c]] = (uint8_t) (multiply ? (v * a + 127u) / 255u : v);
+			}
+			q[into[3]] = (uint8_t) a;
+		}
+	}
+}
+
 static void px_mux_rect(const px_format *from, const px_image *s, const px_format *to, const px_image *d, px_rect r, bool ordered)
 {
 	int loop = px_own_loop(from, to);

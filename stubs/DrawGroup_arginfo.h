@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: dd28dafda35d860c25c69e697aa1c4489a71325b */
+ * Stub hash: d3868468901afd4e624145b787efcf34b41fe225 */
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_DrawGroup_attach, 0, 1, IS_VOID, 0)
 	ZEND_ARG_OBJ_TYPE_MASK(0, child, DrawGroup|DrawPicture, 0, NULL)
@@ -17,6 +17,8 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_DrawGroup_holdsGlyphs, 0, 0, _IS_BOOL, 0)
 ZEND_END_ARG_INFO()
+
+#define arginfo_class_DrawGroup_holdsImages arginfo_class_DrawGroup_holdsGlyphs
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_DrawGroup_revision, 0, 0, IS_LONG, 0)
 ZEND_END_ARG_INFO()
@@ -47,6 +49,7 @@ ZEND_METHOD(DrawGroup, detach);
 ZEND_METHOD(DrawGroup, holder);
 ZEND_METHOD(DrawGroup, children);
 ZEND_METHOD(DrawGroup, holdsGlyphs);
+ZEND_METHOD(DrawGroup, holdsImages);
 ZEND_METHOD(DrawGroup, revision);
 ZEND_METHOD(DrawGroup, setMatrix);
 ZEND_METHOD(DrawGroup, matrix);
@@ -61,6 +64,7 @@ static const zend_function_entry class_DrawGroup_methods[] = {
 	ZEND_ME(DrawGroup, holder, arginfo_class_DrawGroup_holder, ZEND_ACC_PUBLIC)
 	ZEND_ME(DrawGroup, children, arginfo_class_DrawGroup_children, ZEND_ACC_PUBLIC)
 	ZEND_ME(DrawGroup, holdsGlyphs, arginfo_class_DrawGroup_holdsGlyphs, ZEND_ACC_PUBLIC)
+	ZEND_ME(DrawGroup, holdsImages, arginfo_class_DrawGroup_holdsImages, ZEND_ACC_PUBLIC)
 	ZEND_ME(DrawGroup, revision, arginfo_class_DrawGroup_revision, ZEND_ACC_PUBLIC)
 	ZEND_ME(DrawGroup, setMatrix, arginfo_class_DrawGroup_setMatrix, ZEND_ACC_PUBLIC)
 	ZEND_ME(DrawGroup, matrix, arginfo_class_DrawGroup_matrix, ZEND_ACC_PUBLIC)

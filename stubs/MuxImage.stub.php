@@ -7,7 +7,7 @@
  * bytes of one row (of one page row for MUX_LAYOUT_MONO_PAGES), and the planes of MUX_LAYOUT_PLANAR follow each
  * other, stride times height bytes each.
  *
- * It cannot be cloned.
+ * The memory is the machine's: PHP's memory limit does not count it. It cannot be cloned.
  *
  * @strict-properties
  * @not-serializable
@@ -15,7 +15,7 @@
 class MuxImage
 {
     /**
-     * @throws DrawListException When the width or the height is outside 1 to 65535.
+     * @throws DrawListException When the width or the height is outside 1 to 65535, or there is no memory for it.
      * @throws Error When the format was never constructed, or the image was already constructed.
      */
     public function __construct(MuxFormat $format, int $width, int $height) {}

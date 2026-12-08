@@ -120,6 +120,18 @@ uint32_t px_pixel(const px_format *format, const px_image *image, int x, int y);
 void px_fill(const px_format *format, const px_image *image, px_rect rect, uint32_t rgba);
 
 /*
+ * The pixels of `source` inside `rect` into `target`, an image of the rect's size, with their alpha. Both formats are
+ * 32-bit.
+ */
+void px_convert(const px_format *from, const px_image *source, px_rect rect, const px_format *to, const px_image *target);
+
+/*
+ * A gd image's rows of truecolor pixels, each 0xAARRGGBB with 7 bits of alpha where 0 is opaque, into `target`, an image
+ * of its size in a 32-bit format.
+ */
+void px_from_gd(const int *const *rows, const px_format *to, const px_image *target);
+
+/*
  * The pixels of `from` inside each rect into `to`, in its format; both the same size, every rect inside. Each rect is
  * grown first, and the grown rects are left in `written`, `count` of them. Two formats of the same bytes copy each
  * grown rect word for word, under every dither. Otherwise, with PX_DITHER_DIFFUSED and at least one rect, the whole

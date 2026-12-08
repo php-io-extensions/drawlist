@@ -1,11 +1,11 @@
 ---
 type: API
 title: Muxing
-description: MuxFormat, MuxImage, mux_rects(), mux_pixel(), mux_fill(), the MUX_* constants, and every step of a conversion.
+description: MuxFormat, MuxImage, mux_rects(), mux_convert(), mux_gd(), mux_pixel(), mux_fill(), the MUX_* constants, and every step of a conversion.
 resource: src/pixels.c
 tags: [pixels, formats, dither, oklab, c]
 status: draft
-generated: { by: claude-opus/5.5, at: 2026-12-01T18:08:43Z }
+generated: { by: claude-opus/5.5, at: 2026-12-08T04:39:14Z }
 sources:
   - id: stubs
     resource: stubs/
@@ -20,15 +20,17 @@ sources:
 
 # Overview
 
-The extension's second job: converting pixels from one format to another in memory at an address. Pixels never cross as a PHP string or array; a call takes addresses and strides and answers rects, one pixel, or nothing.[^stubs]
+The extension's second job: converting pixels from one format to another in memory at an address. Pixels never cross as a PHP string or array; a call takes addresses and strides and answers rects, an image, one pixel, or nothing.[^stubs]
 
 Every step is integer arithmetic on fixed tables, written down here exactly enough for another implementation to give the same bytes. A change to a step needs its reason, and its tests work the expected bytes by hand.
 
 | | What it is |
 |---|---|
 | `MuxFormat(layout, bitOrder, byteOrder, channelOrder, scan, alpha, palette)` | how pixels are stored; with a palette, holds the table from color to ink. Cannot be cloned |
-| `MuxImage(format, width, height)` | zeroed memory, freed with the object: `address()`, `stride()`, `size()`. Rows are packed; the planes of a planar image follow each other, `stride × height` bytes each. Cannot be cloned |
+| `MuxImage(format, width, height)` | zeroed memory, freed with the object, and not counted by PHP's memory limit: `address()`, `stride()`, `size()`. Rows are packed; the planes of a planar image follow each other, `stride × height` bytes each. Cannot be cloned |
 | `mux_rects(from, fromAddress, fromStride, to, toAddress, toStride, width, height, rects, dither)` | converts the pixels inside each `[x, y, width, height]`; answers the rects written |
+| `mux_convert(from, address, stride, width, height, rect, to)` | the 32-bit pixels inside one `[x, y, width, height]` in another 32-bit format, the alpha kept, in a new `MuxImage` of the rect's size |
+| `mux_gd(image, to)` | a truecolor `GdImage`'s pixels in a 32-bit format, with their alpha, in a new `MuxImage` of its size |
 | `mux_pixel(format, address, stride, width, height, x, y)` | one pixel as `0xRRGGBBAA`, straight |
 | `mux_fill(format, address, stride, width, height, rect, rgba)` | one straight `0xRRGGBBAA` into every pixel of a rect |
 
@@ -124,9 +126,33 @@ A pixel's red, green and blue below are stored values 0..255, and `lin(v)` is `p
 
 **Loops of their own.** From 32-bit premultiplied BGRA or RGBA, top down, to top-down 16-bit RGB high byte first, 18-bit RGB, 1-bit pages low bit first and 1-bit rows high bit first, under NONE and ORDERED, each pair has its own loop. They write the bytes the steps above write; the background of those targets is black, so a channel is read as stored.
 
+# How mux_convert() converts
+
+Between two 32-bit formats, each of any channel order, scan and alpha kind. No background is laid, nothing is reduced or dithered, and the rect does not grow. For pixel `(x, y)` of the rect, counted from its top left, whatever either scan:
+
+1. The four bytes of the source's pixel `(rect x + x, rect y + y)` are read as `r`, `g`, `b`, `a` by the source's channel order.
+2. Where the source is straight and the target premultiplied, each of `r`, `g`, `b` becomes `(c · a + 127) / 255`.
+3. Where the source is premultiplied and the target straight, each becomes 0 when `a` is 0, else `(c · 255 + a / 2) / a`, capped at 255.
+4. Where both have one alpha kind, all four are kept as they are.
+5. They are written by the target's channel order at pixel `(x, y)` of the new image. `a` is never changed.
+
+Its rows are packed: the stride is four bytes for each pixel of the rect's width. The memory answered is new at every call, and the source is not written.
+
+# How mux_gd() converts
+
+A gd pixel is an int, `0xAARRGGBB`, whose alpha is 7 bits: 0 is opaque and 127 clear. For each pixel, whatever the target's scan:
+
+1. With `t` its 7 bits, its alpha is `a = 255 − ((t << 1) + (t >> 6))`, as libgd writes a PNG's.
+2. Where the target is premultiplied, each of `r`, `g`, `b` becomes `(c · a + 127) / 255`.
+3. They are written by the target's channel order.
+
+Its rows are packed, the memory is new at every call, and the `GdImage` is not written or held.
+
+gd's rows are read through libgd's `gd.h`; the image is asked of PHP's gd by `php_gd_libgdimageptr_from_zval_p()`, which gd exports and which is looked up when the module starts. Nothing is linked. The function is not there when the extension was built without the header, or gd is not loaded.
+
 # Refusals
 
-See [Refusals](/api/refusals.md): a part is `DRAW_LIST_OUT_OF_RANGE` with its name; a palette is `DRAW_LIST_BAD_LIST`, `$what` `palette`, with the ink's place (the count, for too many inks). An address of 0, a size outside 1..65535, a stride under the packed row, a rect not inside the image or empty, a point outside, a color past 32 bits and a dither of no constant are `DRAW_LIST_OUT_OF_RANGE`; a rect not four ints is `DRAW_LIST_BAD_LIST`. A format, or an image, whose constructor never ran is an `Error`.
+See [Refusals](/api/refusals.md): a part is `DRAW_LIST_OUT_OF_RANGE` with its name; a palette is `DRAW_LIST_BAD_LIST`, `$what` `palette`, with the ink's place (the count, for too many inks). An address of 0, a size outside 1..65535, a stride under the packed row, a rect not inside the image or empty, a point outside, a color past 32 bits and a dither of no constant are `DRAW_LIST_OUT_OF_RANGE`; a rect not four ints is `DRAW_LIST_BAD_LIST`. A format of `mux_convert()` that is not 32-bit is `DRAW_LIST_OUT_OF_RANGE`, `$what` `from` or `to`, with its layout; so is the `to` of `mux_gd()`, and a `GdImage` with a palette, `$what` `image`, with its count of colors, or with a side past 65535, `width` or `height`. An image the machine has no memory for is `DRAW_LIST_NO_MEMORY`. A format, or an image, whose constructor never ran is an `Error`.
 
 [^stubs]: The stubs
 [^core]: pixels.c

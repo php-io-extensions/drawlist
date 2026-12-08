@@ -41,6 +41,9 @@ final class DrawGroup
     /** Whether a picture under the group, at any depth, recorded a glyphs call. */
     public function holdsGlyphs(): bool {}
 
+    /** Whether a picture under the group, at any depth, recorded an image call. */
+    public function holdsImages(): bool {}
+
     public function revision(): int {}
 
     /**

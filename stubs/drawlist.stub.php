@@ -23,7 +23,7 @@ const DRAW_LIST_NOT_FINITE = UNKNOWN;
 /**
  * DrawListException's code: a number is finite and outside what its argument takes: a width,
  * a dash or a reach below 0, a miter limit below 1, an opacity or a component outside 0..1,
- * offsets that fall, a radius of 0 or less, two gradient points that are one, or a number that
+ * an image's size below 1, a part outside its image, offsets that fall, a radius of 0 or less, two gradient points that are one, or a number that
  * is none of the constants asked for. $what is the argument's name, $value the number.
  *
  * @var int
@@ -60,13 +60,22 @@ const DRAW_LIST_UNDER_ITSELF = UNKNOWN;
 
 /**
  * DrawListException's code: a gradient's geometry or stops are not laid out as asked: the wrong
- * count, no stop, or an entry that is not numbers. $what is 'geometry', 'stops' or 'dashes',
- * $value the entry's place.
+ * count, no stop, or an entry that is not numbers; or an image's part is not four ints. $what is
+ * 'geometry', 'stops', 'dashes' or 'part', $value the entry's place; the count, for a part of too
+ * many or too few.
  *
  * @var int
  * @cvalue DL_BAD_LIST
  */
 const DRAW_LIST_BAD_LIST = UNKNOWN;
+
+/**
+ * DrawListException's code: the machine has no memory for an image. $what is 'size', $value the bytes it takes.
+ *
+ * @var int
+ * @cvalue DL_NO_MEMORY
+ */
+const DRAW_LIST_NO_MEMORY = UNKNOWN;
 
 /**
  * A fill covers what its path winds around a net number of times other than zero.
@@ -171,6 +180,22 @@ const DRAW_GRADIENT_LINEAR = UNKNOWN;
  * @cvalue DL_GRADIENT_RADIAL
  */
 const DRAW_GRADIENT_RADIAL = UNKNOWN;
+
+/**
+ * An image under a matrix is asked for smooth, its pixels blended.
+ *
+ * @var int
+ * @cvalue DL_SAMPLING_SMOOTH
+ */
+const DRAW_SAMPLING_SMOOTH = UNKNOWN;
+
+/**
+ * An image under a matrix is asked for by its nearest pixels.
+ *
+ * @var int
+ * @cvalue DL_SAMPLING_NEAREST
+ */
+const DRAW_SAMPLING_NEAREST = UNKNOWN;
 
 /**
  * 1 bit a pixel, 1 lit (white), rows padded to a byte.
@@ -420,6 +445,31 @@ const MUX_DITHER_DIFFUSED = UNKNOWN;
  * @throws Error When a format was never constructed.
  */
 function mux_rects(MuxFormat $from, int $fromAddress, int $fromStride, MuxFormat $to, int $toAddress, int $toStride, int $width, int $height, array $rects, int $dither): array {}
+
+/**
+ * The pixels of the image at $address inside the rect, in $to's format, in a new image of the rect's size. Both
+ * formats are 32-bit, and the alpha is kept: no background is laid. The address is the caller's memory, checked only
+ * for 0.
+ *
+ * @param array $rect [x, y, width, height], inside the image and not empty.
+ *
+ * @throws DrawListException When a format is not 32-bit, the address is 0, the size, the stride or the rect is
+ *                           refused, or there is no memory for the new image.
+ * @throws Error When a format was never constructed.
+ */
+function mux_convert(MuxFormat $from, int $address, int $stride, int $width, int $height, array $rect, MuxFormat $to): MuxImage {}
+
+#ifdef DRAWLIST_GD
+/**
+ * A truecolor GdImage's pixels, in $to's format, in a new image of its size, with their alpha: gd's 7 bits of it as 8.
+ * $to is 32-bit. The function is there when the extension was built with libgd's header and gd is loaded.
+ *
+ * @throws DrawListException When $image has a palette or a side past 65535, $to is not 32-bit, or there is no memory
+ *                           for the new image.
+ * @throws Error When $to was never constructed.
+ */
+function mux_gd(GdImage $image, MuxFormat $to): MuxImage {}
+#endif
 
 /**
  * The pixel at (x, y) of the image at $address as 0xRRGGBBAA, straight.

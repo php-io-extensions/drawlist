@@ -4,8 +4,8 @@
 
 /**
  * The calls of a picture, while they are being recorded. Each is kept in order with its
- * operands: the store's own paths, paints, stroke styles, matrices and glyph runs, and a fill rule
- * as one of its constants. Nothing is drawn, flattened or put through a matrix.
+ * operands: the store's own paths, paints, stroke styles, matrices, glyph runs and images, and a fill
+ * rule and a sampling as one of its constants. Nothing is drawn, flattened or put through a matrix.
  *
  * A DrawPath is kept as it is when recorded (see DrawPath). The other operands never change, and
  * are kept as the objects given.
@@ -35,6 +35,19 @@ final class DrawRecording
      * @throws Error When the recording is spent.
      */
     public function glyphs(DrawGlyphRun $run, DrawSolidPaint|DrawGradientPaint $paint): void {}
+
+    /**
+     * An image, its top-left pixel at the origin, one unit to a pixel. The image is kept as the object given.
+     *
+     * @param int|null $sampling DRAW_SAMPLING_SMOOTH or DRAW_SAMPLING_NEAREST; null when neither is asked for.
+     * @param array|null $part [x, y, width, height], ints, the pixels of the image that are drawn, their top-left at
+     *                         the origin; null for the whole image.
+     *
+     * @throws DrawListException When the opacity is not finite or is outside 0..1, the sampling is neither constant,
+     *                           or the part is not four ints or not a rect inside the image. Nothing is recorded.
+     * @throws Error When the recording is spent.
+     */
+    public function image(DrawImage $image, float $opacity = 1.0, ?int $sampling = null, ?array $part = null): void {}
 
     /** @throws Error When the recording is spent. */
     public function save(): void {}
